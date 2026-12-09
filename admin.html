@@ -29,7 +29,9 @@
   <div id="tools">
     <div id="count"></div>
     <div id="legend"></div>
-    <button id="bExport">Exportar GeoJSON</button>
+    <button id="bExport">Exportar mapa (GeoJSON)</button>
+    <button id="bCsv">Exportar questionário (CSV)</button>
+    <button id="bContatos" style="background:#8e5b00">Exportar contatos (CSV)</button>
     <button id="bOut" style="background:#6c757d">Sair</button>
   </div>
   <div id="msg" style="margin-top:8px;color:#555"></div>
@@ -37,7 +39,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { firebaseConfig, EMOTIONS, MAP_CENTER, MAP_ZOOM } from './config.js';
+import { firebaseConfig, EMOTIONS, MAP_CENTER, MAP_ZOOM, QUESTIONS } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -72,7 +74,8 @@ onAuthStateChanged(auth, async user => {
   try {
     const snap = await getDocs(collection(db, 'features'));
     snap.forEach(d => { const f = d.data(); records.push({ id: d.id, ...f }); draw(f); });
-    $('count').textContent = records.length + ' registros';
+    const nResp = (await getDocs(collection(db, 'respostas'))).size;
+    $('count').textContent = nResp + ' questionários · ' + records.length + ' registros no mapa';
     $('msg').textContent = '';
   } catch (err) { $('msg').textContent = 'Sem permissão de leitura: ' + err.code; }
 });
@@ -103,6 +106,51 @@ $('bExport').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(geo, null, 2)], { type: 'application/geo+json' }));
   a.download = 'mapa-emocional.geojson'; a.click();
+};
+
+// ---------- CSV (separador ; e acentos compatíveis com o Excel) ----------
+function csvDownload(rows, file) {
+  const cell = v => {
+    if (Array.isArray(v)) v = v.join(' | ');
+    v = v == null ? '' : String(v);
+    return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  const text = '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = file; a.click();
+}
+function columns() {
+  const cols = [];
+  for (const q of QUESTIONS) {
+    if (!q.id || q.tipo === 'contato') continue;
+    if (q.tipo === 'grade') {
+      q.linhas.forEach((_, i) => cols.push(`${q.id}_${i + 1}`));
+      if (q.outro) cols.push(`${q.id}_outro`, `${q.id}_outro_qual`);
+    } else cols.push(q.id);
+  }
+  return cols;
+}
+$('bCsv').onclick = async () => {
+  try {
+    const snap = await getDocs(collection(db, 'respostas'));
+    const cols = columns();
+    const nMapa = {}; records.forEach(r => nMapa[r.authorUid] = (nMapa[r.authorUid] || 0) + 1);
+    const rows = [['authorUid', 'data', 'registros_no_mapa', ...cols]];
+    snap.forEach(d => {
+      const r = d.data(), a = r.answers || {};
+      rows.push([d.id, r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : '', nMapa[d.id] || 0, ...cols.map(c => a[c])]);
+    });
+    csvDownload(rows, 'questionario.csv');
+  } catch (err) { $('msg').textContent = 'Erro: ' + err.code; }
+};
+$('bContatos').onclick = async () => {
+  try {
+    const snap = await getDocs(collection(db, 'contatos'));
+    const rows = [['contato', 'nome', 'aceita_convite_entrevista', 'sintese_resultados']];
+    snap.forEach(d => { const c = d.data(); rows.push([c.contato, c.nome, c.entrevista ? 'Sim' : 'Não', c.sintese]); });
+    csvDownload(rows, 'contatos.csv');
+  } catch (err) { $('msg').textContent = 'Erro: ' + err.code; }
 };
 </script>
 </body>

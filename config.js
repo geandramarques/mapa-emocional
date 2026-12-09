@@ -21,3 +21,158 @@ export const EMOTIONS = {
 // Centro inicial do mapa (Uberlândia-MG)
 export const MAP_CENTER = [-18.9186, -48.2772];
 export const MAP_ZOOM = 13;
+
+// ---------------------------------------------------------------
+// TELA DE ABERTURA: resumo curto mostrado antes do termo completo
+// ---------------------------------------------------------------
+export const TITULO = "Como você se sente no transporte público de Uberlândia?";
+export const RESUMO = [
+  "Leva em média <b>10 minutos</b>: algumas perguntas e depois marcar lugares e trajetos num mapa.",
+  "É <b>anônima</b>: não pedimos nome nem documentos. Se quiser deixar um contato no final, ele fica guardado separado das suas respostas.",
+  "É <b>voluntária</b>, sem despesa nem remuneração, e você pode desistir a qualquer momento.",
+  "Os dados serão usados <b>unicamente para produção científica</b>.",
+  "Dúvidas ou reclamações: Prof. Dr. João Vitor Meza Bravo, telefone 34 3239-4381."
+];
+
+// Termo completo (RCLE). Cada item é um parágrafo.
+export const RCLE = [
+  "Você está sendo convidada a participar da pesquisa intitulada “PERCEPÇÃO DE INSEGURANÇA DAS MULHERES NO TRANSPORTE PÚBLICO DE UMA CIDADE MÉDIA”, sob a responsabilidade dos pesquisadores Geandra Marques Carlos, Prof. Dr. João Vitor Meza Bravo e Profª. Drª. Silvana Philippi Camboim.",
+  "Nesta pesquisa nós estamos buscando identificar e representar os elementos que tornam o transporte público – ônibus, trajetos, pontos e terminais – um ambiente inseguro para as mulheres.",
+  "Sua participação é voluntária, sem nenhuma despesa ou remuneração, e se dará por meio do preenchimento das questões disponibilizadas na próxima página. O preenchimento do formulário demora em média 10 minutos e você poderá desistir a qualquer momento. Garantimos o sigilo e confidencialidade de todos os dados, bem como o anonimato das respostas dos participantes. Os dados coletados serão utilizados unicamente para produção científica.",
+  "Nós, pesquisadores, atenderemos as orientações das Resoluções nº 466/2012, Capítulo XI, Item Xl.2: f e nº 510/2016, Capítulo VI, Art. 28: IV - manter os dados da pesquisa em arquivo, físico ou digital, sob sua guarda e responsabilidade, por um período mínimo de 5 (cinco) anos após o término da pesquisa. É compromisso do pesquisador responsável a divulgação dos resultados da pesquisa, em formato acessível ao grupo ou população que foi pesquisada (Resolução CNS nº 510 de 2016, Artigo 3º, Inciso IV). Os resultados da pesquisa serão publicados e ainda assim a sua identidade será preservada.",
+  "Em qualquer momento, caso tenha qualquer dúvida ou reclamação a respeito da pesquisa, você poderá entrar em contato com o professor Dr. João Vitor Meza Bravo por meio do telefone 34 3239-4381 ou através do endereço Av. João Naves de Ávila, 2121 - Bairro Santa Mônica no campus Santa Mônica - Bloco 1H - Sala 1H35."
+];
+
+// Pergunta de consentimento (aparece logo abaixo do resumo)
+export const CONSENT_PERGUNTA = "Após ter lido e compreendido o termo de consentimento acima, você concorda em participar voluntariamente da pesquisa?";
+export const CONSENT_RESPOSTA = "Afirmo que aceito participar do projeto citado acima, voluntariamente, após ter sido devidamente esclarecido.";
+
+// ---------------------------------------------------------------
+// QUESTIONÁRIO
+// Texto mostrado no topo do questionário
+export const QUEST_INTRO = "Obrigada por aceitar participar. As próximas perguntas tratam do seu perfil e dos seus hábitos de deslocamento de ônibus. Todas as perguntas são opcionais: você pode marcar ‘Prefiro não responder’, deixar em branco ou parar a qualquer momento. Não existem respostas certas ou erradas. Suas respostas são identificadas apenas por um código, e não pelo seu nome.";
+
+// Tipos: "secao" (título/texto, não é pergunta), "unica", "multipla", "texto", "textoLongo",
+//        "grade" (várias linhas com a mesma escala), "contato" (guardado SEPARADO das respostas)
+// outro: "Outro, qual?"  -> adiciona essa opção com campo para escrever
+// se: { id: "c13", valor: "Sim" } -> só aparece se a pergunta c13 tiver essa resposta
+// id: vira o nome da coluna no CSV
+const PNR = "Prefiro não responder";
+
+export const QUESTIONS = [
+  { tipo: "secao", titulo: "Perfil" },
+  { id: "a1", tipo: "unica", texto: "Qual é a sua faixa etária?",
+    opcoes: ["18 a 24 anos", "25 a 34 anos", "35 a 44 anos", "45 a 54 anos", "55 a 64 anos", "65 anos ou mais", PNR] },
+  { id: "a2", tipo: "unica", texto: "Qual é a sua cor ou raça?",
+    ajuda: "Categorias do IBGE. Pergunta utilizada apenas para analisar desigualdades nas experiências.",
+    opcoes: ["Branca", "Preta", "Parda", "Amarela", "Indígena", PNR] },
+  { id: "a3", tipo: "unica", texto: "Qual é a sua escolaridade?",
+    opcoes: ["Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio completo",
+             "Ensino superior incompleto", "Ensino superior completo", "Pós-graduação", PNR] },
+  { id: "a4", tipo: "unica", texto: "Qual é a renda mensal aproximada da sua família?",
+    opcoes: ["Até 1 salário mínimo", "Mais de 1 até 3", "Mais de 3 até 5", "Mais de 5 até 10",
+             "Mais de 10 salários mínimos", PNR] },
+  { id: "a5", tipo: "unica", texto: "Em qual setor de Uberlândia você mora?",
+    opcoes: ["Central", "Norte", "Sul", "Leste", "Oeste", "Distritos ou zona rural de Uberlândia", PNR] },
+
+  { tipo: "secao", titulo: "Experiência com mapas e tecnologia" },
+  { id: "b1", tipo: "unica", texto: "Com que frequência você usa mapas digitais, por exemplo aplicativos de rotas ou de corrida?",
+    opcoes: ["Nunca", "Raramente", "Às vezes", "Frequentemente", "Muito frequentemente"] },
+  { id: "b2", tipo: "unica", texto: "Que nível de experiência você considera ter com a leitura de mapas?",
+    opcoes: ["Nenhum", "Baixo", "Médio", "Alto"] },
+  { id: "b3", tipo: "unica", texto: "Você tem alguma dificuldade em distinguir cores que possa influenciar o uso de mapas?",
+    opcoes: ["Não", "Sim", "Não sei informar", PNR] },
+  { id: "b4", tipo: "unica", texto: "Qual aparelho você está usando para responder?",
+    opcoes: ["Celular", "Computador (desktop ou notebook)", "Tablet"], outro: "Outro, qual?" },
+
+  { tipo: "secao", titulo: "Deslocamento de ônibus e percepção" },
+  { id: "c1", tipo: "unica", texto: "Há quanto tempo você usa o transporte coletivo em Uberlândia?",
+    opcoes: ["Menos de 6 meses", "De 6 meses a 1 ano", "De 1 a 3 anos", "De 3 a 5 anos", "Mais de 5 anos"] },
+  { id: "c2", tipo: "unica", texto: "Em uma semana comum, em quantos dias você usa o ônibus?",
+    opcoes: ["Menos de 1 dia", "1 a 2 dias", "3 a 4 dias", "5 a 6 dias", "Todos os dias"] },
+  { id: "c3", tipo: "multipla", texto: "Em quais horários você costuma pegar o ônibus?", ajuda: "Pode marcar mais de uma opção.",
+    opcoes: ["Madrugada (4:30h às 6h)", "Início da manhã (6h às 8h)", "Manhã (8h às 12h)", "Tarde (12h às 18h)",
+             "Início da noite (18h às 21h)", "Noite (21h às 00h)"] },
+  { id: "c4", tipo: "multipla", texto: "Para quais finalidades você mais usa o ônibus?", ajuda: "Pode marcar mais de uma opção.",
+    opcoes: ["Trabalho", "Estudo", "Compras ou serviços", "Saúde", "Lazer ou atividades sociais",
+             "Cuidado de familiares ou de outras pessoas"], outro: "Outra, qual?" },
+  { id: "c5", tipo: "textoLongo", texto: "Cite, se quiser, as linhas de ônibus que você mais utiliza (número ou nome, até cinco).",
+    ajuda: "Se não souber o número, pode escrever “Não sei informar o número”. O trajeto você poderá indicar no mapa, na próxima etapa." },
+  { id: "c6", tipo: "unica", texto: "Para chegar ao seu destino, quantos ônibus você costuma pegar na mesma viagem?",
+    opcoes: ["Um", "Dois", "Três ou mais", "Varia"] },
+  { id: "c7", tipo: "unica", texto: "Quanto tempo você costuma esperar pelo ônibus?",
+    opcoes: ["Até 5 minutos", "De 6 a 15 minutos", "De 16 a 30 minutos", "Mais de 30 minutos", "Varia muito"] },
+  { id: "c8", tipo: "unica", texto: "Em geral, como é a lotação do ônibus no horário em que você viaja?",
+    opcoes: ["Com muitos assentos livres", "Com alguns assentos livres", "Cheio, com pessoas em pé", "Superlotado", "Varia muito", PNR] },
+  { id: "c9", tipo: "unica", texto: "Com que frequência você mudou de linha, de ponto, de horário ou deixou de fazer uma viagem por se sentir insegura?",
+    opcoes: ["Nunca", "Raramente", "Às vezes", "Frequentemente", "Sempre", PNR] },
+  { id: "c10", tipo: "multipla", texto: "Você costuma adotar alguma destas estratégias ao usar o ônibus?", ajuda: "Pode marcar mais de uma opção.",
+    opcoes: ["Compartilho minha localização com alguém", "Aviso alguém quando embarco ou quando chego",
+             "Evito usar fones de ouvido ou uso em volume baixo", "Viajo acompanhada",
+             "Escolho onde sentar ou ficar dentro do ônibus", "Mudo de ponto, de linha ou de horário",
+             "Escolho roupas pensando em evitar assédio", "Evito pontos isolados ou pouco iluminados",
+             "Uso aplicativo ou táxi em certos horários ou trajetos", "Levo celular ou outro meio de pedir ajuda",
+             "Não adoto estratégias específicas", PNR], outro: "Outra, qual?" },
+  { id: "c11", tipo: "grade",
+    texto: "Quanto cada condição abaixo influencia a sua sensação de insegurança ao usar o ônibus?",
+    colunas: ["1", "2", "3", "4", "5", "Não sei ou não se aplica"],
+    legenda: "1 = Não influencia · 2 = Pouco · 3 = Moderadamente · 4 = Muito · 5 = Muitíssimo",
+    linhas: [
+      "Iluminação insuficiente ou ausente no ponto, no terminal ou no caminho",
+      "Baixa visibilidade (muros, curvas, obstáculos visuais)",
+      "Pouco movimento de pessoas ou local isolado",
+      "Terrenos vazios ou imóveis abandonados",
+      "Pouco comércio ou poucas fachadas com portas e janelas para a rua",
+      "Calçadas, travessias, pontos ou mobiliário mal conservados",
+      "Ausência de abrigo ou de assentos no ponto",
+      "Ausência de policiamento ou de vigilância",
+      "Longa espera ou atraso do ônibus",
+      "Ônibus lotado",
+      "Comportamento de outros passageiros ou de pessoas no local",
+      "Trânsito intenso ou veículos em alta velocidade na travessia",
+      "Presença de animais soltos"
+    ], outro: "Outra, qual?" },
+  { id: "c12", tipo: "textoLongo", texto: "Quais condições ou situações fazem você se sentir mais confortável ou tranquila ao usar o ônibus?" },
+
+  { id: "c_bloco", tipo: "unica",
+    texto: "As próximas perguntas são opcionais e tratam de situações de assédio ou violência no uso do ônibus. Você pode pular este bloco inteiro sem nenhum prejuízo. Não pedimos descrição detalhada, comprovação nem identificação de pessoas envolvidas.",
+    ajuda: "Se precisar de apoio: Central de Atendimento à Mulher – Ligue 180 (gratuito, 24 horas). Em emergência, ligue 190.",
+    opcoes: ["Quero responder", "Prefiro pular este bloco"] },
+  { id: "c13", tipo: "unica", se: { id: "c_bloco", valor: "Quero responder" },
+    texto: "Você já passou por alguma situação de assédio ou violência ao usar o ônibus em Uberlândia, no ponto, no terminal, no caminho até eles ou dentro do veículo?",
+    opcoes: ["Sim", "Não", PNR] },
+  { id: "c14", tipo: "multipla", se: { id: "c13", valor: "Sim" },
+    texto: "De que tipo?", ajuda: "Pode marcar mais de uma opção, sem necessidade de detalhar.",
+    opcoes: ["Comentários, “cantadas” ou assédio verbal", "Gestos ou exposição obscena", "Ser seguida ou perseguida",
+             "Toque sem consentimento", "Ameaça ou agressão", "Roubo ou tentativa de roubo", "Outra", PNR] },
+  { id: "c15", tipo: "multipla", se: { id: "c13", valor: "Sim" },
+    texto: "Em qual situação aconteceu?", ajuda: "Pode marcar mais de uma opção, sem necessidade de detalhar.",
+    opcoes: ["Esperando em ponto de ônibus", "Em terminal ou integração", "Dentro do ônibus",
+             "Embarcando ou desembarcando", "No caminho a pé até ou desde o ponto", PNR] },
+  { id: "c16", tipo: "unica", se: { id: "c_bloco", valor: "Quero responder" },
+    texto: "Você já ouviu relatos de outras mulheres sobre situações desse tipo no uso do ônibus em Uberlândia?",
+    opcoes: ["Sim", "Não", PNR] },
+
+  { tipo: "secao", titulo: "Interesse e recontato" },
+  { id: "d1", tipo: "unica",
+    texto: "Você autoriza que a equipe guarde um meio de contato para convidar você para outras etapas deste mesmo projeto?",
+    opcoes: ["Sim", "Não"] },
+  { id: "d2", tipo: "multipla", se: { id: "d1", valor: "Sim" },
+    texto: "Podemos entrar em contato para convidar você para uma entrevista, depois do acompanhamento de uma viagem de ônibus que você já faria? Uma pesquisadora acompanha você nessa viagem e, depois, conversa com você por 15 a 25 minutos. Você pode recusar ou interromper a qualquer momento.",
+    opcoes: ["Sim, posso ser convidada para a entrevista após o acompanhamento da viagem."] },
+  { id: "d4", tipo: "contato", se: { id: "d1", valor: "Sim" },
+    texto: "Qual meio de contato você prefere?",
+    ajuda: "Informe um único meio de contato (por exemplo, telefone/WhatsApp ou e-mail). Ele fica guardado separado das suas respostas." },
+  { id: "d5", tipo: "unica", texto: "Você gostaria de receber a síntese dos resultados?",
+    opcoes: ["Sim, por este contato", "Sim, por acesso a uma página sem cadastro", "Não"] },
+
+  { tipo: "secao", titulo: "Para finalizar" },
+  { id: "f1", tipo: "textoLongo", texto: "Há algo mais que você gostaria de comentar sobre o tema?" }
+];
+
+// ---------------------------------------------------------------
+// TELA DE CONFIRMAÇÃO (entre o questionário e o mapa)
+// Deixe VIDEO_URL vazio ("") enquanto o vídeo não estiver pronto: a frase do vídeo some.
+// ---------------------------------------------------------------
+export const VIDEO_URL = "";
+export const EMAIL_PESQUISADORA = "[e-mail da pesquisadora do Eixo 1]";

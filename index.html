@@ -6,67 +6,343 @@
 <title>Mapa emocional participativo</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  html,body{margin:0;height:100%;font-family:system-ui,sans-serif}
+  html,body{margin:0;font-family:system-ui,sans-serif;background:#f4f6f5;color:#222}
+  .page{max-width:720px;margin:0 auto;padding:18px 16px 40px;display:none}
+  .page.on{display:block}
+  h1{font-size:21px;margin:6px 0 12px;line-height:1.3}
+  h2{font-size:17px;margin:0 0 10px}
+  p,li{line-height:1.5}
+  .card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.12);margin:12px 0}
+  .summary{padding-left:20px;margin:0}
+  .summary li{margin:6px 0}
+  details{margin-top:10px}
+  details summary{cursor:pointer;color:#1d4e89;font-weight:600;padding:6px 0}
+  details p{font-size:14px;color:#333;text-align:justify}
+  a.link{color:#1d4e89;font-weight:600;font-size:14px}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:15px}
+  .consent input{width:22px;height:22px;flex:none;margin-top:2px}
+  button{padding:12px;border:0;border-radius:8px;background:#2d6a4f;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+  button.sec{background:#6c757d}
+  button.wide{width:100%;margin-top:12px}
+  button:disabled{opacity:.45;cursor:default}
+  fieldset{border:0;background:#fff;border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 6px rgba(0,0,0,.1)}
+  fieldset.err{box-shadow:0 0 0 2px #c0392b}
+  legend{font-weight:600;padding:0;float:left;width:100%;margin-bottom:8px;line-height:1.4}
+  legend + *{clear:left}
+  .req{color:#c0392b}
+  .opt{display:flex;gap:8px;align-items:center;padding:6px 0}
+  .opt input[type=radio],.opt input[type=checkbox]{width:19px;height:19px;flex:none}
+  input[type=text],input[type=number],textarea,select{width:100%;box-sizing:border-box;padding:9px;font:inherit;border:1px solid #bbb;border-radius:6px}
+  .scale{display:flex;justify-content:space-between;gap:4px;margin-top:4px}
+  .scale label{display:flex;flex-direction:column;align-items:center;flex:1;font-size:14px}
+  .scaleLbl{display:flex;justify-content:space-between;font-size:12px;color:#666;margin-top:4px}
+  .errMsg{color:#c0392b;font-size:13px;margin-top:6px;display:none}
+  fieldset.err .errMsg{display:block}
+  #status{color:#555;margin-top:8px;min-height:1.2em}
+  h2.sec{font-size:18px;margin:26px 0 4px;color:#2d6a4f}
+  .help{font-size:13px;color:#666;margin:-2px 0 8px}
+  .clear{background:none;color:#1d4e89;padding:4px 0;font-size:13px;font-weight:400;margin-top:4px;text-decoration:underline}
+  .gLeg{font-size:13px;color:#444;background:#eef4f1;border-radius:6px;padding:8px;margin-bottom:6px}
+  .gRow{border-top:1px solid #eee;padding:10px 0}
+  .gTxt{font-size:15px;margin-bottom:6px}
+  .gOpts{display:flex;flex-wrap:wrap;gap:6px}
+  .gOpts label{display:flex;align-items:center;gap:4px;border:1px solid #ccc;border-radius:16px;padding:5px 10px;font-size:14px;cursor:pointer}
+  .gOpts label:has(input:checked){background:#2d6a4f;color:#fff;border-color:#2d6a4f}
+  .gOpts input{margin:0}
+  .intro{background:#fff;border-left:4px solid #2d6a4f;padding:12px 14px;border-radius:6px}
+
+  /* Etapa do mapa */
+  #stepMapa{position:fixed;inset:0;display:none}
+  #stepMapa.on{display:block}
   #map{position:absolute;inset:0}
   #panel{position:absolute;z-index:1000;top:10px;right:10px;width:290px;max-width:calc(100% - 20px);
-    background:#fff;border-radius:10px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);font-size:14px}
+    background:#fff;border-radius:10px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);font-size:14px;
+    max-height:calc(100% - 40px);overflow:auto;box-sizing:border-box}
   #panel h1{font-size:16px;margin:0 0 8px}
   #panel label{display:block;margin:8px 0 3px;font-weight:600}
   #panel select,#panel textarea{width:100%;box-sizing:border-box;padding:6px;font:inherit}
+  #panel button{flex:1;padding:8px;font-size:14px}
   .row{display:flex;gap:6px;margin-top:6px}
-  button{flex:1;padding:8px;border:0;border-radius:6px;background:#2d6a4f;color:#fff;font:inherit;cursor:pointer}
-  button.sec{background:#6c757d}
-  button:disabled{opacity:.5;cursor:default}
   #msg{margin-top:8px;color:#555;min-height:1.2em}
+  #bFim{width:100%;margin-top:10px;background:#1d4e89}
 </style>
 </head>
 <body>
-<div id="map"></div>
-<div id="panel">
-  <h1>Onde você se sente assim?</h1>
-  <div class="row">
-    <button id="bPoint" class="sec">Marcar ponto</button>
-    <button id="bLine" class="sec">Traçar trajeto</button>
+
+<!-- 1. Abertura e consentimento -->
+<section id="stepTermo" class="page">
+  <h1 id="titulo"></h1>
+  <div class="card">
+    <ul class="summary" id="resumo"></ul>
+    <details>
+      <summary>Ler o termo de consentimento completo</summary>
+      <div id="rcle"></div>
+    </details>
+    <a class="link" href="#" id="bBaixar">⬇ Baixar uma cópia do termo</a>
   </div>
-  <label for="emotion">Emoção</label>
-  <select id="emotion"></select>
-  <label for="comment">Comentário (opcional)</label>
-  <textarea id="comment" rows="3" maxlength="500"></textarea>
-  <div class="row">
-    <button id="bSave" disabled>Salvar</button>
-    <button id="bCancel" class="sec">Limpar</button>
+  <div class="card">
+    <p style="margin-top:0" id="consentQ"></p>
+    <label class="consent"><input type="checkbox" id="ckConsent"><span id="consentA"></span></label>
+    <button class="wide" id="bAceito" disabled>Continuar</button>
+    <button class="wide sec" id="bRecuso">Não quero participar</button>
   </div>
-  <div id="msg">Escolha ponto ou trajeto e clique no mapa.</div>
+</section>
+
+<!-- 2. Questionário -->
+<section id="stepQuest" class="page">
+  <h1>Questionário</h1>
+  <p class="intro" id="questIntro"></p>
+  <form id="quest" novalidate></form>
+  <button class="wide" id="bEnviar">Enviar respostas e ir para o mapa</button>
+  <div id="status"></div>
+</section>
+
+<!-- 2b. Confirmação -->
+<section id="stepConfirm" class="page">
+  <div class="card">
+    <h1>Obrigada por responder!</h1>
+    <p>Suas respostas foram enviadas. Agora vamos para o mapa.</p>
+    <p id="videoP" style="display:none">Se quiser, assista antes ao <a class="link" id="videoLink" target="_blank" rel="noopener">vídeo tutorial de como usar o mapa</a>, com um exemplo fictício.</p>
+    <button class="wide" id="bAbrirMapa">Abrir o mapa</button>
+    <p class="help" style="margin-top:12px">Se perder esta página, peça os links pelo e-mail <span id="emailP"></span>.
+       Você pode fazer uma pausa ou parar quando quiser.</p>
+  </div>
+</section>
+
+<!-- 3. Mapa -->
+<div id="stepMapa">
+  <div id="map"></div>
+  <div id="panel">
+    <h1>Onde você se sente assim?</h1>
+    <div class="row">
+      <button id="bPoint" class="sec">Marcar ponto</button>
+      <button id="bLine" class="sec">Traçar trajeto</button>
+    </div>
+    <label for="emotion">Emoção</label>
+    <select id="emotion"></select>
+    <label for="comment">Comentário (opcional)</label>
+    <textarea id="comment" rows="3" maxlength="500"></textarea>
+    <div class="row">
+      <button id="bSave" disabled>Salvar</button>
+      <button id="bCancel" class="sec">Limpar</button>
+    </div>
+    <div id="msg">Escolha ponto ou trajeto e clique no mapa.</div>
+    <button id="bFim">Terminei, concluir participação</button>
+  </div>
 </div>
+
+<!-- 4. Fim -->
+<section id="stepFim" class="page">
+  <div class="card">
+    <h1>Obrigada pela sua participação!</h1>
+    <p>Suas respostas foram registradas de forma anônima.</p>
+    <p class="small">Se quiser voltar ao mapa e acrescentar algo, <a href="#" id="bVoltar" class="link">clique aqui</a>.</p>
+  </div>
+</section>
+
+<!-- Recusa -->
+<section id="stepRecusa" class="page">
+  <div class="card">
+    <h1>Tudo bem!</h1>
+    <p>Nenhuma informação foi registrada. Obrigada pela atenção.</p>
+  </div>
+</section>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { firebaseConfig, EMOTIONS, MAP_CENTER, MAP_ZOOM } from './config.js';
+import { firebaseConfig, EMOTIONS, MAP_CENTER, MAP_ZOOM, TITULO, RESUMO, RCLE,
+         CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, addDoc, query, where, getDocs, serverTimestamp }
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc, query, where, getDocs, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+// ---------- Navegação entre etapas ----------
+const STEPS = ['stepTermo', 'stepQuest', 'stepConfirm', 'stepMapa', 'stepFim', 'stepRecusa'];
+function show(step) {
+  STEPS.forEach(s => $(s).classList.toggle('on', s === step));
+  window.scrollTo(0, 0);
+  if (step === 'stepMapa') initMap();
+}
+
+// ---------- 1. Termo ----------
+$('titulo').textContent = TITULO;
+$('resumo').innerHTML = RESUMO.map(t => `<li>${t}</li>`).join('');
+$('rcle').innerHTML = RCLE.map(t => `<p>${esc(t)}</p>`).join('');
+$('consentQ').textContent = CONSENT_PERGUNTA;
+$('consentA').textContent = CONSENT_RESPOSTA;
+$('ckConsent').onchange = () => $('bAceito').disabled = !$('ckConsent').checked;
+$('bAceito').onclick = () => show('stepQuest');
+$('bRecuso').onclick = () => show('stepRecusa');
+$('bBaixar').onclick = e => {
+  e.preventDefault();
+  const txt = 'REGISTRO DE CONSENTIMENTO LIVRE E ESCLARECIDO\n\n' + RCLE.join('\n\n') + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'termo-de-consentimento.txt'; a.click();
+};
+
+// ---------- 2. Questionário ----------
+$('questIntro').textContent = QUEST_INTRO;
+const BY_ID = Object.fromEntries(QUESTIONS.filter(q => q.id).map(q => [q.id, q]));
+
+function optionsHtml(q, name, type) {
+  let h = (q.opcoes || []).map(o =>
+    `<label class="opt"><input type="${type}" name="${name}" value="${esc(o)}">${esc(o)}</label>`).join('');
+  if (q.outro) h += `<label class="opt"><input type="${type}" name="${name}" value="__outro">${esc(q.outro)}
+      <input type="text" data-outro="${name}" maxlength="200" style="flex:1"></label>`;
+  return h;
+}
+function chips(name, cols) {
+  return `<div class="gOpts">${cols.map(c => `<label><input type="radio" name="${name}" value="${esc(c)}">${esc(c)}</label>`).join('')}</div>`;
+}
+function renderQuestion(q) {
+  if (q.tipo === 'secao') return `<h2 class="sec">${esc(q.titulo)}</h2>${q.texto ? `<p>${esc(q.texto)}</p>` : ''}`;
+  const name = 'q_' + q.id;
+  let body = '';
+  if (q.tipo === 'unica') {
+    body = optionsHtml(q, name, 'radio') + `<button type="button" class="clear" data-clear="${name}">Limpar resposta</button>`;
+  } else if (q.tipo === 'multipla') {
+    body = optionsHtml(q, name, 'checkbox');
+  } else if (q.tipo === 'texto') {
+    body = `<input type="text" name="${name}" maxlength="300">`;
+  } else if (q.tipo === 'textoLongo') {
+    body = `<textarea name="${name}" rows="4" maxlength="2000"></textarea>`;
+  } else if (q.tipo === 'grade') {
+    body = `<div class="gLeg">${esc(q.legenda || '')}</div>` +
+      q.linhas.map((l, i) => `<div class="gRow"><div class="gTxt">${esc(l)}</div>${chips(name + '_' + (i + 1), q.colunas)}</div>`).join('');
+    if (q.outro) body += `<div class="gRow"><div class="gTxt">${esc(q.outro)}
+        <input type="text" name="${name}_outro_txt" maxlength="200" style="margin-top:4px"></div>${chips(name + '_outro', q.colunas)}</div>`;
+    body += `<button type="button" class="clear" data-clear-grade="${name}">Limpar respostas desta pergunta</button>`;
+  } else if (q.tipo === 'contato') {
+    body = `<input type="text" name="${name}_contato" maxlength="200" placeholder="Telefone/WhatsApp ou e-mail">
+      <input type="text" name="${name}_nome" maxlength="100" placeholder="Como prefere ser chamada (opcional)" style="margin-top:8px">`;
+  }
+  return `<fieldset id="f_${q.id}"><legend>${esc(q.texto)}</legend>${q.ajuda ? `<p class="help">${esc(q.ajuda)}</p>` : ''}${body}</fieldset>`;
+}
+$('quest').innerHTML = QUESTIONS.map(renderQuestion).join('');
+const F = $('quest');
+
+// Valor bruto de uma pergunta de opção única (para as condicionais)
+const radioVal = id => { const x = F.querySelector(`input[name="q_${id}"]:checked`); return x ? x.value : ''; };
+function visible(q) {
+  if (!q.se) return true;
+  const parent = BY_ID[q.se.id];
+  return visible(parent) && radioVal(q.se.id) === q.se.valor;
+}
+function refresh() {
+  for (const q of QUESTIONS) if (q.id) $('f_' + q.id).style.display = visible(q) ? '' : 'none';
+}
+F.addEventListener('change', refresh);
+F.addEventListener('input', e => {
+  const n = e.target.dataset && e.target.dataset.outro;
+  if (n && e.target.value) { const r = F.querySelector(`input[name="${n}"][value="__outro"]`); if (r) r.checked = true; }
+});
+F.addEventListener('click', e => {
+  const n = e.target.dataset.clear, g = e.target.dataset.clearGrade;
+  if (n) F.querySelectorAll(`input[name="${n}"]`).forEach(x => x.checked = false);
+  if (g) F.querySelectorAll(`input[name^="${g}_"]`).forEach(x => { if (x.type === 'radio') x.checked = false; else x.value = ''; });
+  if (n || g) refresh();
+});
+refresh();
+
+function collect() {
+  const answers = {}; let contato = null;
+  const outroTxt = name => (F.querySelector(`[data-outro="${name}"]`).value || '').trim();
+  const outroLbl = q => q.outro.replace(/,?\s*qual\?\s*$/i, '') + ': ';
+  for (const q of QUESTIONS) {
+    if (!q.id) continue;
+    const name = 'q_' + q.id, show = visible(q);
+    if (q.tipo === 'grade') {
+      q.linhas.forEach((_, i) => { answers[`${q.id}_${i + 1}`] = show ? radioVal(`${q.id}_${i + 1}`) : ''; });
+      if (q.outro) {
+        answers[`${q.id}_outro`] = show ? radioVal(`${q.id}_outro`) : '';
+        answers[`${q.id}_outro_qual`] = show ? F.elements[`${name}_outro_txt`].value.trim() : '';
+      }
+      continue;
+    }
+    if (q.tipo === 'contato') {
+      const c = F.elements[`${name}_contato`].value.trim(), nm = F.elements[`${name}_nome`].value.trim();
+      if (show && c) contato = { contato: c, nome: nm };
+      continue;   // o contato NUNCA vai junto das respostas
+    }
+    let v = '';
+    if (show) {
+      if (q.tipo === 'multipla') {
+        v = [...F.querySelectorAll(`input[name="${name}"]:checked`)]
+          .map(x => x.value === '__outro' ? outroLbl(q) + outroTxt(name) : x.value);
+      } else if (q.tipo === 'unica') {
+        v = radioVal(q.id);
+        if (v === '__outro') v = outroLbl(q) + outroTxt(name);
+      } else {
+        v = (F.elements[name].value || '').trim();
+      }
+    }
+    answers[q.id] = v;
+  }
+  return { answers, contato };
+}
+
+$('bEnviar').onclick = async () => {
+  const { answers, contato } = collect();
+  if (!auth.currentUser) { $('status').textContent = 'Conectando… tente de novo em alguns segundos.'; return; }
+  $('bEnviar').disabled = true; $('status').textContent = 'Enviando…';
+  try {
+    await setDoc(doc(db, 'respostas', auth.currentUser.uid), { consent: true, answers, ts: serverTimestamp() });
+  } catch (err) {
+    console.error(err); $('status').textContent = 'Erro ao enviar: ' + err.code + '. Tente novamente.';
+    $('bEnviar').disabled = false; return;
+  }
+  // Contato: coleção separada, sem código da participante e sem data, para não ser ligado às respostas
+  if (contato) {
+    try {
+      await addDoc(collection(db, 'contatos'), {
+        contato: contato.contato, nome: contato.nome,
+        entrevista: Array.isArray(answers.d2) && answers.d2.length > 0,
+        sintese: answers.d5 || ''
+      });
+    } catch (err) { console.error(err); }
+  }
+  show('stepConfirm');
+};
+
+// ---------- 2b. Confirmação ----------
+if (VIDEO_URL) { $('videoLink').href = VIDEO_URL; $('videoP').style.display = ''; }
+$('emailP').textContent = EMAIL_PESQUISADORA;
+$('bAbrirMapa').onclick = () => show('stepMapa');
+
+// ---------- 3. Mapa ----------
+let map, mode = null, vertices = [], draft, saved, mapReady = false;
 const msg = t => $('msg').textContent = t;
 
-// Mapa-base: OpenStreetMap via Leaflet
-const map = L.map('map').setView(MAP_CENTER, MAP_ZOOM);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
+function initMap() {
+  if (mapReady) { setTimeout(() => map.invalidateSize(), 50); return; }
+  mapReady = true;
+  map = L.map('map').setView(MAP_CENTER, MAP_ZOOM);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  draft = L.layerGroup().addTo(map); saved = L.layerGroup().addTo(map);
+  map.on('click', e => {
+    if (!mode) return;
+    if (mode === 'point') { vertices = [e.latlng]; } else { vertices.push(e.latlng); }
+    redraw();
+  });
+  // Carrega os registros que a própria participante já fez
+  getDocs(query(collection(db, 'features'), where('authorUid', '==', auth.currentUser.uid)))
+    .then(s => s.forEach(d => draw(d.data()))).catch(console.error);
+}
 
-// Preenche o seletor de emoções
 for (const [k, v] of Object.entries(EMOTIONS)) {
   const o = document.createElement('option'); o.value = k; o.textContent = v.label; $('emotion').appendChild(o);
 }
-
-let mode = null, vertices = [], draft = L.layerGroup().addTo(map), saved = L.layerGroup().addTo(map);
-
 function setMode(m) {
   mode = m; clearDraft();
   $('bPoint').style.background = m === 'point' ? '#2d6a4f' : '';
@@ -74,22 +350,16 @@ function setMode(m) {
   msg(m === 'point' ? 'Clique no mapa para marcar o ponto.' :
       m === 'line'  ? 'Clique em vários pontos para traçar o trajeto.' : '');
 }
-function clearDraft() { vertices = []; draft.clearLayers(); $('bSave').disabled = true; }
-
-map.on('click', e => {
-  if (!mode) return;
-  if (mode === 'point') { vertices = [e.latlng]; } else { vertices.push(e.latlng); }
+function clearDraft() { vertices = []; if (draft) draft.clearLayers(); $('bSave').disabled = true; }
+function redraw() {
   draft.clearLayers();
+  if (!vertices.length) return;
   const color = EMOTIONS[$('emotion').value].color;
   if (mode === 'point') L.circleMarker(vertices[0], { radius: 9, color, fillOpacity: .7 }).addTo(draft);
   else L.polyline(vertices, { color, weight: 5 }).addTo(draft);
   $('bSave').disabled = mode === 'line' ? vertices.length < 2 : false;
-});
-$('emotion').addEventListener('change', () => { // recolore o rascunho
-  if (!vertices.length) return;
-  const m = mode, v = [...vertices]; clearDraft(); mode = m;
-  v.forEach(ll => map.fire('click', { latlng: ll }));
-});
+}
+$('emotion').addEventListener('change', () => { if (vertices.length) redraw(); });
 $('bPoint').onclick = () => setMode('point');
 $('bLine').onclick = () => setMode('line');
 $('bCancel').onclick = () => { clearDraft(); msg('Rascunho limpo.'); };
@@ -100,12 +370,12 @@ function draw(f) {
   const layer = f.type === 'point'
     ? L.circleMarker([f.coords.lat, f.coords.lng], { radius: 9, color, fillOpacity: .7 })
     : L.polyline(f.coords.map(c => [c.lat, c.lng]), { color, weight: 5 });
-  layer.bindPopup(`<b>${label}</b>${f.comment ? '<br>' + f.comment.replace(/</g, '&lt;') : ''}`).addTo(saved);
+  layer.bindPopup(`<b>${esc(label)}</b>${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
 }
 
 $('bSave').onclick = async () => {
   if (!auth.currentUser || !vertices.length) return;
-  const doc = {
+  const d = {
     type: mode,
     coords: mode === 'point'
       ? { lat: vertices[0].lat, lng: vertices[0].lng }
@@ -117,17 +387,24 @@ $('bSave').onclick = async () => {
   };
   $('bSave').disabled = true;
   try {
-    await addDoc(collection(db, 'features'), doc);
-    draw(doc); clearDraft(); $('comment').value = '';
-    msg('Registro salvo. Obrigada pela contribuição!');
+    await addDoc(collection(db, 'features'), d);
+    draw(d); clearDraft(); $('comment').value = '';
+    msg('Registro salvo! Você pode marcar outros lugares ou concluir.');
   } catch (err) { console.error(err); msg('Erro ao salvar: ' + err.code); $('bSave').disabled = false; }
 };
+$('bFim').onclick = () => show('stepFim');
+$('bVoltar').onclick = e => { e.preventDefault(); show('stepMapa'); };
 
-// Login anônimo -> carrega apenas os registros do próprio participante
+// ---------- Início: login anônimo e decide a etapa ----------
 signInAnonymously(auth).then(async () => {
-  const q = query(collection(db, 'features'), where('authorUid', '==', auth.currentUser.uid));
-  (await getDocs(q)).forEach(d => draw(d.data()));
-}).catch(err => msg('Falha no login anônimo: ' + err.code));
+  // Quem já respondeu o questionário (mesmo aparelho/navegador) vai para a tela do mapa
+  const r = await getDoc(doc(db, 'respostas', auth.currentUser.uid));
+  show(r.exists() ? 'stepConfirm' : 'stepTermo');
+}).catch(err => {
+  console.error(err);
+  show('stepTermo');
+  $('status').textContent = 'Falha na conexão: ' + err.code + '. Recarregue a página.';
+});
 </script>
 </body>
 </html>

@@ -25,5 +25,33 @@ service cloud.firestore {
       // Registros imutáveis
       allow update, delete: if false;
     }
+
+    // Questionário: um documento por participante, com o mesmo código (UID) usado no mapa
+    match /respostas/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isResearcher());
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['consent', 'answers', 'ts'])
+        && request.resource.data.consent == true
+        && request.resource.data.answers is map
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+
+    // Contatos para recontato: separados, sem UID e sem data (não dá para ligar às respostas)
+    match /contatos/{id} {
+      allow read: if isResearcher();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['contato', 'nome', 'entrevista', 'sintese'])
+        && request.resource.data.contato is string
+        && request.resource.data.contato.size() > 0
+        && request.resource.data.contato.size() <= 200
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 100
+        && request.resource.data.entrevista is bool
+        && request.resource.data.sintese is string
+        && request.resource.data.sintese.size() <= 100;
+      allow update, delete: if false;
+    }
   }
 }
