@@ -175,4 +175,4 @@ export const QUESTIONS = [
 // Deixe VIDEO_URL vazio ("") enquanto o vídeo não estiver pronto: a frase do vídeo some.
 // ---------------------------------------------------------------
 export const VIDEO_URL = "";
-export const EMAIL_PESQUISADORA = "[e-mail da pesquisadora do Eixo 1]";
+export const EMAIL_PESQUISADORA = "geandramarques@ufu.br";
