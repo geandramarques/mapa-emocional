@@ -63,8 +63,38 @@
   #panel select,#panel textarea{width:100%;box-sizing:border-box;padding:6px;font:inherit}
   #panel button{flex:1;padding:8px;font-size:14px}
   .row{display:flex;gap:6px;margin-top:6px}
-  #msg{margin-top:8px;color:#555;min-height:1.2em}
-  #bFim{width:100%;margin-top:10px;background:#1d4e89}
+  #panel #bFim{background:#1d4e89}
+  #panel .wide{width:100%;margin-top:8px;padding:10px;flex:none}
+  #panel .small{flex:none;padding:6px 10px}
+  #panel .pstep{display:none}
+  #panel .pstep.on{display:block}
+  #panel .q{font-weight:600;margin:8px 0 4px;line-height:1.35}
+  #panel .h2{font-size:12px;color:#666;margin:0 0 6px}
+  #panel input[type=text],#panel input[type=search]{width:100%;box-sizing:border-box;padding:7px;font:inherit;border:1px solid #bbb;border-radius:6px}
+  #panel .row input{flex:1}
+  .list{max-height:22vh;overflow:auto;border:1px solid #ddd;border-radius:6px;margin-top:6px}
+  #panel .list label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;padding:6px 8px;border-bottom:1px solid #eee}
+  .list label small{color:#666}
+  #chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .chip{background:#1d4e89;color:#fff;border-radius:12px;padding:3px 9px;font-size:12px;cursor:pointer}
+  #panel label.opt2{display:flex;gap:8px;align-items:center;padding:4px 0;margin:0;font-weight:400}
+  .opt2 input[type=radio]{width:18px;height:18px;flex:none}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+  .msg{font-weight:600;color:#2d6a4f;margin-top:8px;min-height:1.2em}
+  .leaflet-interactive:focus{outline:none}
+  .term-lbl{background:#fff;border:1px solid #333;font-size:11px;font-weight:600;padding:1px 4px}
+  #panel .note{font-size:12px;color:#666;margin:4px 0 0}
+  .phead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .phead h1{margin:0!important}
+  #panel button.tog{flex:none;background:none;color:#1d4e89;padding:4px;font-size:13px;text-decoration:underline}
+  #panel.min .hm{display:none}
+  @media (max-width:600px){
+    #panel{top:auto;bottom:0;left:0;right:0;width:auto;max-width:none;border-radius:14px 14px 0 0;
+      max-height:55vh;padding:10px 12px}
+    #panel h1{font-size:15px}
+    #panel label{margin:6px 0 2px}
+    .leaflet-bottom{bottom:auto;top:90px}
+  }
 </style>
 </head>
 <body>
@@ -113,21 +143,63 @@
 <div id="stepMapa">
   <div id="map"></div>
   <div id="panel">
-    <h1>Onde você se sente assim?</h1>
-    <div class="row">
-      <button id="bPoint" class="sec">Marcar ponto</button>
-      <button id="bLine" class="sec">Traçar trajeto</button>
+    <div class="phead">
+      <h1 id="pTitle">Suas linhas de ônibus</h1>
+      <button id="bMin" class="tog" type="button">Minimizar ▾</button>
     </div>
-    <label for="emotion">Emoção</label>
-    <select id="emotion"></select>
-    <label for="comment">Comentário (opcional)</label>
-    <textarea id="comment" rows="3" maxlength="500"></textarea>
-    <div class="row">
-      <button id="bSave" disabled>Salvar</button>
-      <button id="bCancel" class="sec">Limpar</button>
+
+    <!-- L1 -->
+    <div id="sL1" class="pstep">
+      <p class="q hm" id="tL1"></p>
+      <p class="h2 hm" id="tL1a"></p>
+      <input id="lineSearch" class="hm" type="search" placeholder="Buscar linha (ex.: A105 ou Santa Mônica)">
+      <div id="lineList" class="list hm"></div>
+      <div class="hm">
+        <label for="lineOther">Não encontrou? Digite o número ou o nome da linha:</label>
+        <div class="row"><input id="lineOther" type="text" maxlength="40"><button id="bAddOther" class="sec small" type="button">Adicionar</button></div>
+      </div>
+      <div id="chips"></div>
+      <button id="bL1Next" class="wide">Continuar</button>
     </div>
-    <div id="msg">Escolha ponto ou trajeto e clique no mapa.</div>
-    <button id="bFim">Terminei, concluir participação</button>
+
+    <!-- L2 -->
+    <div id="sL2" class="pstep">
+      <p class="q hm" id="tL2"></p>
+      <label for="segLine" class="hm">Em qual linha foi esta viagem?</label>
+      <select id="segLine" class="hm"></select>
+      <div id="msg" class="msg"></div>
+      <div class="row">
+        <button id="bUndo" class="sec" type="button">Desfazer</button>
+        <button id="bRestart" class="sec" type="button">Recomeçar</button>
+      </div>
+      <button id="bL2Next" class="wide" disabled>Continuar</button>
+    </div>
+
+    <!-- L3 e L4 -->
+    <div id="sL3" class="pstep">
+      <p class="q" id="tL3"></p>
+      <p class="h2" id="tL3a"></p>
+      <div id="feelList"></div>
+      <p class="q" id="tL4" style="margin-top:12px"></p>
+      <div id="attList"></div>
+      <label for="segComment" id="tCom" style="margin-top:12px"></label>
+      <textarea id="segComment" rows="3" maxlength="500"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="bBack3" class="sec" type="button">Voltar</button>
+        <button id="bSaveSeg" type="button">Salvar trecho</button>
+      </div>
+      <div id="msg3" class="msg"></div>
+    </div>
+
+    <!-- Depois de salvar -->
+    <div id="sDone" class="pstep">
+      <p class="q">Você pode marcar outro trecho, de qualquer linha, ou concluir.</p>
+      <button id="bAnother" class="wide">Marcar outro trecho</button>
+      <button id="bEditLines" class="wide sec">Indicar outras linhas</button>
+      <button id="bFim" class="wide">Terminei, concluir participação</button>
+    </div>
+
+    <p class="note hm">Nem todas as linhas estão no mapa. Se a sua não estiver, digite o número dela e trace o trecho livremente.</p>
   </div>
 </div>
 
@@ -150,7 +222,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { firebaseConfig, EMOTIONS, MAP_CENTER, MAP_ZOOM, TITULO, RESUMO, RCLE,
+import { firebaseConfig, FEELINGS, ATTENTION, MAP_TEXTS, MAP_CENTER, MAP_ZOOM, TITULO, RESUMO, RCLE,
          CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -317,9 +389,49 @@ if (VIDEO_URL) { $('videoLink').href = VIDEO_URL; $('videoP').style.display = ''
 $('emailP').textContent = EMAIL_PESQUISADORA;
 $('bAbrirMapa').onclick = () => show('stepMapa');
 
-// ---------- 3. Mapa ----------
-let map, mode = null, vertices = [], draft, saved, mapReady = false;
+// ---------- 3. Mapa (L1 a L4) ----------
+let map, mapReady = false, linesLayer, draft, saved;
+const REFS = {};                 // linhas do mapa, agrupadas pelo número (ida + volta)
+let chosen = new Set();          // L1: linhas marcadas no mapa/lista
+let others = [];                 // L1: linhas digitadas
+let segRef = null, segFree = false, taps = [], tapStops = [], segCoords = null;
+const STOPS = {};                // paradas por linha: ref -> [{id, ll}]
+let stopsLayer, selStopsLayer;
+const SNAP_M = 80;               // distância máxima para o toque grudar na parada
+const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
+const LINE_STYLE = { color: '#555', weight: 3, opacity: .55 };
+const CHOSEN_STYLE = { color: '#1d4e89', weight: 5, opacity: .85 };
 const msg = t => $('msg').textContent = t;
+const isPhone = () => window.innerWidth <= 600;
+
+function setMin(on) {
+  $('panel').classList.toggle('min', on);
+  $('bMin').textContent = on ? 'Abrir ▴' : 'Minimizar ▾';
+  if (map) setTimeout(() => map.invalidateSize(), 50);
+}
+$('bMin').onclick = () => setMin(!$('panel').classList.contains('min'));
+
+const TITLES = { sL1: 'Suas linhas de ônibus', sL2: 'Marque o trecho', sL3: 'Sobre este trecho', sDone: 'Trecho salvo' };
+function step(id) {
+  document.querySelectorAll('#panel .pstep').forEach(e => e.classList.toggle('on', e.id === id));
+  $('pTitle').textContent = TITLES[id];
+  setMin(false);
+  $('panel').scrollTop = 0;
+}
+
+// Textos das perguntas (vêm do config.js)
+$('tL1').textContent = MAP_TEXTS.L1; $('tL1a').textContent = MAP_TEXTS.L1_ajuda;
+$('tL2').textContent = MAP_TEXTS.L2;
+$('tL3').textContent = MAP_TEXTS.L3; $('tL3a').textContent = MAP_TEXTS.L3_ajuda;
+$('tL4').textContent = MAP_TEXTS.L4;
+$('tCom').textContent = MAP_TEXTS.comentario;
+$('feelList').innerHTML = FEELINGS.map(f => `<label class="opt2"><input type="radio" name="feel" value="${f.key}">
+  <span class="sw" style="background:${f.color}"></span>${esc(f.label)}
+  ${f.key === 'outra' ? '<input type="text" id="feelOther" maxlength="200" style="flex:1">' : ''}</label>`).join('');
+$('attList').innerHTML = ATTENTION.map(a => `<label class="opt2"><input type="radio" name="att" value="${a.key}">${esc(a.label)}</label>`).join('');
+$('feelOther').addEventListener('input', () => {
+  if ($('feelOther').value) document.querySelector('input[name=feel][value=outra]').checked = true;
+});
 
 function initMap() {
   if (mapReady) { setTimeout(() => map.invalidateSize(), 50); return; }
@@ -329,70 +441,312 @@ function initMap() {
     maxZoom: 19,
     attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
-  draft = L.layerGroup().addTo(map); saved = L.layerGroup().addTo(map);
-  map.on('click', e => {
-    if (!mode) return;
-    if (mode === 'point') { vertices = [e.latlng]; } else { vertices.push(e.latlng); }
-    redraw();
+  linesLayer = L.layerGroup().addTo(map);
+  stopsLayer = L.layerGroup();
+  selStopsLayer = L.layerGroup().addTo(map);
+  saved = L.layerGroup().addTo(map);
+  draft = L.layerGroup().addTo(map);
+  // paradas só aparecem com o mapa aproximado (zoom de rua)
+
+  map.on('click', e => onTap(e.latlng));
+  step('sL1');
+  Promise.all([loadLines(), loadTerminals(), loadStops()]).finally(loadMine);
+}
+
+// ----- Camadas de referência -----
+async function loadLines() {
+  try {
+    const gj = await (await fetch('linhas.geojson')).json();
+    for (const f of gj.features) {
+      const { ref, desc } = f.properties;
+      if (!ref) continue;
+      const R = REFS[ref] || (REFS[ref] = { ref, descs: [], parts: [], vis: [] });
+      if (desc && !R.descs.includes(desc)) R.descs.push(desc);
+      for (const part of f.geometry.coordinates) {
+        const pt = part.map(([lng, lat]) => [lat, lng]);
+        R.parts.push(pt);
+        R.vis.push(L.polyline(pt, CHOSEN_STYLE));   // só vai para o mapa quando a linha é escolhida
+      }
+    }
+    for (const R of Object.values(REFS)) {
+      R.label = R.ref + (R.descs.length ? ' – ' + R.descs[0].replace(' → ', ' ↔ ') : '');
+      R.vis.forEach(v => v.bindTooltip(R.label, { sticky: true }));
+    }
+    renderLineList();
+  } catch (err) { console.error(err); }
+}
+async function loadTerminals() {
+  try {
+    const gj = await (await fetch('terminais.geojson')).json();
+    for (const f of gj.features) {
+      const [lng, lat] = f.geometry.coordinates;
+      L.circleMarker([lat, lng], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false })
+        .bindTooltip(f.properties.nome.replace('Terminal ', 'T. '), { permanent: true, direction: 'right', className: 'term-lbl', offset: [6, 0] })
+        .addTo(map);
+    }
+  } catch (err) { console.error(err); }
+}
+async function loadStops() {
+  try {
+    const gj = await (await fetch('paradas.geojson')).json();
+    for (const f of gj.features) {
+      const [lng, lat] = f.geometry.coordinates, ll = L.latLng(lat, lng);
+      for (const r of f.properties.linhas) (STOPS[r] || (STOPS[r] = [])).push({ id: f.properties.id, ll });
+
+    }
+  } catch (err) { console.error(err); }
+}
+function showLineStops(ref) {
+  selStopsLayer.clearLayers();
+  (STOPS[ref] || []).forEach(s => L.circleMarker(s.ll, { radius: 5, color: '#1d4e89', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(selStopsLayer));
+}
+function meters(a, b) {
+  const k = Math.cos(a.lat * Math.PI / 180) * 111320;
+  return Math.hypot((a.lng - b.lng) * k, (a.lat - b.lat) * 110574);
+}
+function nearestStop(ref, ll) {
+  let best = null;
+  for (const s of STOPS[ref] || []) { const d = meters(ll, s.ll); if (!best || d < best.d) best = { d, s }; }
+  // alcance acompanha o zoom: ~30 pixels na tela, entre 80 m e 300 m
+  const mpp = 156543.03 * Math.cos(ll.lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+  const lim = Math.min(300, Math.max(SNAP_M, 30 * mpp));
+  return best && best.d <= lim ? best.s : null;
+}
+
+// Registros já feitos por esta participante (se voltar ao mapa)
+async function loadMine() {
+  try {
+    const uid = auth.currentUser.uid;
+    const lu = await getDoc(doc(db, 'linhasUsadas', uid));
+    if (lu.exists()) {
+      (lu.data().refs || []).forEach(r => REFS[r] && chosen.add(r));
+      others = lu.data().outras || [];
+      refreshChosen();
+    }
+    const s = await getDocs(query(collection(db, 'features'), where('authorUid', '==', uid)));
+    let n = 0; s.forEach(d => { draw(d.data()); n++; });
+    if (n) step('sDone');
+  } catch (err) { console.error(err); }
+}
+
+// ----- L1: linhas que usa -----
+function renderLineList() {
+  const q = $('lineSearch').value.trim().toLowerCase();
+  const refs = Object.values(REFS).sort((a, b) => a.ref.localeCompare(b.ref, 'pt', { numeric: true }));
+  $('lineList').innerHTML = refs.filter(R => !q || R.label.toLowerCase().includes(q)).map(R =>
+    `<label><input type="checkbox" value="${esc(R.ref)}" ${chosen.has(R.ref) ? 'checked' : ''}>
+     <span><b>${esc(R.ref)}</b> <small>${esc(R.descs[0] ? R.descs[0].replace(' → ', ' ↔ ') : '')}</small></span></label>`).join('')
+    || '<label>Nenhuma linha encontrada. Digite abaixo.</label>';
+}
+$('lineSearch').addEventListener('input', renderLineList);
+$('lineList').addEventListener('change', e => {
+  if (e.target.type !== 'checkbox') return;
+  e.target.checked ? chosen.add(e.target.value) : chosen.delete(e.target.value);
+  refreshChosen(e.target.checked ? e.target.value : null);
+});
+function refreshChosen(zoomTo) {
+  for (const R of Object.values(REFS)) {
+    const on = chosen.has(R.ref);
+    R.vis.forEach(v => on ? v.addTo(linesLayer) : linesLayer.removeLayer(v));
+  }
+  if (zoomTo && REFS[zoomTo]) fit(REFS[zoomTo].parts);
+  $('chips').innerHTML = [...chosen].map(r => `<span class="chip" data-ref="${esc(r)}">${esc(r)} ✕</span>`).join('') +
+    others.map((o, i) => `<span class="chip" data-other="${i}">${esc(o)} ✕</span>`).join('');
+  renderLineList();
+}
+$('chips').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  if (c.dataset.ref) chosen.delete(c.dataset.ref); else others.splice(+c.dataset.other, 1);
+  refreshChosen();
+});
+$('bAddOther').onclick = () => {
+  const v = $('lineOther').value.trim(); if (!v) return;
+  const asRef = Object.keys(REFS).find(r => r.toLowerCase() === v.toLowerCase());
+  if (asRef) chosen.add(asRef); else if (!others.includes(v) && others.length < 10) others.push(v);
+  $('lineOther').value = ''; refreshChosen(asRef);
+};
+$('lineOther').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bAddOther').click(); } });
+function fit(parts) {
+  map.fitBounds(L.latLngBounds(parts.flat()),
+    { paddingTopLeft: [20, 20], paddingBottomRight: [20, isPhone() ? $('panel').offsetHeight + 20 : 20] });
+}
+
+$('bL1Next').onclick = async () => {
+  $('bL1Next').disabled = true;
+  try {
+    await setDoc(doc(db, 'linhasUsadas', auth.currentUser.uid), { refs: [...chosen], outras: others, ts: serverTimestamp() });
+  } catch (err) { console.error(err); }
+  $('bL1Next').disabled = false;
+  startSegment();
+};
+
+// ----- L2: trecho -----
+function startSegment() {
+  const opts = [...chosen].map(r => `<option value="m:${esc(r)}">${esc(REFS[r].label)}</option>`)
+    .concat(others.map(o => `<option value="t:${esc(o)}">${esc(o)} (traçar livremente)</option>`))
+    .concat([`<option value="t:">Outra linha / não sei (traçar livremente)</option>`]);
+  $('segLine').innerHTML = opts.join('');
+  step('sL2'); chooseSegLine();
+}
+function chooseSegLine() {
+  const v = $('segLine').value;
+  segFree = v.startsWith('t:'); segRef = v.slice(2);
+  showLineStops(segFree ? null : segRef);
+  linesLayer.clearLayers();                       // no trecho, só a linha escolhida aparece
+  if (!segFree && REFS[segRef]) REFS[segRef].vis.forEach(v => v.addTo(linesLayer));
+  resetTaps();
+  if (!segFree && REFS[segRef]) fit(REFS[segRef].parts);
+  if (isPhone() && !segFree) setTimeout(() => setMin(true), 400);
+}
+$('segLine').onchange = chooseSegLine;
+function resetTaps() { taps = []; tapStops = []; segCoords = null; drawDraft(); hint(); }
+function hint() {
+  if (segFree) msg(taps.length < 2 ? 'Toque no mapa no ponto onde EMBARCA e siga tocando pelo caminho até onde DESCE.'
+                                   : 'Continue tocando pelo caminho ou clique em Continuar.');
+  else msg(!taps.length ? 'Toque sobre a linha azul no ponto onde você EMBARCA (as bolinhas são as paradas).'
+         : taps.length === 1 ? 'Agora toque sobre a linha azul no ponto onde você DESCE.'
+         : 'Trecho marcado! Clique em Continuar.');
+  $('bL2Next').disabled = !(segFree ? taps.length >= 2 : !!segCoords);
+}
+$('bUndo').onclick = () => { taps.pop(); tapStops.pop(); segCoords = null; if (!segFree && taps.length === 2) buildSub(); drawDraft(); hint(); };
+$('bRestart').onclick = resetTaps;
+
+// Ponto mais próximo sobre um traçado (cálculo plano em metros; suficiente na escala da cidade)
+function projectOn(latlng, pt) {
+  const k = Math.cos(latlng.lat * Math.PI / 180) * 111320, m = 111320;
+  let best = null;
+  for (let i = 0; i < pt.length - 1; i++) {
+    const ax = pt[i][1] * k, ay = pt[i][0] * m, dx = pt[i + 1][1] * k - ax, dy = pt[i + 1][0] * m - ay;
+    const px = latlng.lng * k, py = latlng.lat * m, len2 = dx * dx + dy * dy;
+    let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0; t = Math.max(0, Math.min(1, t));
+    const qx = ax + t * dx, qy = ay + t * dy, d = Math.hypot(px - qx, py - qy);
+    if (!best || d < best.d) best = { d, i, t, pt: [qy / m, qx / k] };
+  }
+  return best;
+}
+function nearest(latlng, parts) {
+  return parts.map(pt => projectOn(latlng, pt)).reduce((a, b) => (b.d < a.d ? b : a));
+}
+// Escolhe a parte do traçado (ida ou volta, por exemplo) que melhor passa pelos dois toques
+function buildSub() {
+  const parts = REFS[segRef].parts;
+  let best = null;
+  parts.forEach(pt => {
+    const a = projectOn(taps[0], pt), b = projectOn(taps[1], pt);
+    if (!best || a.d + b.d < best.s) best = { s: a.d + b.d, pt, a, b };
   });
-  // Carrega os registros que a própria participante já fez
-  getDocs(query(collection(db, 'features'), where('authorUid', '==', auth.currentUser.uid)))
-    .then(s => s.forEach(d => draw(d.data()))).catch(console.error);
+  if (best.s > 300) { segCoords = null; return; }
+  let { a, b, pt } = best;
+  const rev = a.i > b.i || (a.i === b.i && a.t > b.t);
+  if (rev) [a, b] = [b, a];
+  const c = [a.pt, ...pt.slice(a.i + 1, b.i + 1), b.pt];
+  segCoords = rev ? c.reverse() : c;   // mantém a ordem embarque → descida
 }
-
-for (const [k, v] of Object.entries(EMOTIONS)) {
-  const o = document.createElement('option'); o.value = k; o.textContent = v.label; $('emotion').appendChild(o);
+// Linhas que passam perto do toque (tolerância de ~18 pixels na tela)
+function refsNear(latlng) {
+  const mpp = 156543.03 * Math.cos(latlng.lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+  return Object.values(REFS).map(R => ({ R, d: nearest(latlng, R.parts).d }))
+    .filter(x => x.d <= 18 * mpp).sort((a, b) => a.d - b.d).map(x => x.R);
 }
-function setMode(m) {
-  mode = m; clearDraft();
-  $('bPoint').style.background = m === 'point' ? '#2d6a4f' : '';
-  $('bLine').style.background  = m === 'line'  ? '#2d6a4f' : '';
-  msg(m === 'point' ? 'Clique no mapa para marcar o ponto.' :
-      m === 'line'  ? 'Clique em vários pontos para traçar o trajeto.' : '');
+function onLineTap(ref, latlng) {
+  if ($('sL1').classList.contains('on')) pickLines(latlng);
+  else onTap(latlng);
 }
-function clearDraft() { vertices = []; if (draft) draft.clearLayers(); $('bSave').disabled = true; }
-function redraw() {
+// L1: se só uma linha passa ali, marca/desmarca; se várias, mostra a lista para escolher
+function pickLines(latlng) {
+  const near = refsNear(latlng);
+  if (!near.length) return;
+  if (near.length === 1) {
+    const r = near[0].ref; chosen.has(r) ? chosen.delete(r) : chosen.add(r); refreshChosen(); return;
+  }
+  const div = document.createElement('div');
+  div.innerHTML = '<b>Linhas que passam aqui:</b>' + near.map(R =>
+    `<label class="opt2" style="display:flex;gap:6px;align-items:center;margin:4px 0">
+       <input type="checkbox" value="${esc(R.ref)}" ${chosen.has(R.ref) ? 'checked' : ''}>
+       <span><b>${esc(R.ref)}</b> <small>${esc(R.descs[0] ? R.descs[0].replace(' → ', ' ↔ ') : '')}</small></span></label>`).join('');
+  div.addEventListener('change', e => {
+    e.target.checked ? chosen.add(e.target.value) : chosen.delete(e.target.value); refreshChosen();
+  });
+  L.popup({ maxWidth: 260 }).setLatLng(latlng).setContent(div).openOn(map);
+}
+function onTap(latlng) {
+  if ($('sL1').classList.contains('on')) return;
+  if (!$('sL2').classList.contains('on')) return;
+  if (segFree) { taps.push(latlng); drawDraft(); hint(); return; }
+  if (!REFS[segRef]) return;
+  // gruda na parada mais próxima da linha escolhida, se houver uma perto
+  const st = nearestStop(segRef, latlng);
+  if (st) latlng = st.ll;
+  if (nearest(latlng, REFS[segRef].parts).d > 150) { msg('Toque mais perto da linha azul.'); return; }
+  if (taps.length >= 2) { taps = []; tapStops = []; segCoords = null; }
+  taps.push(latlng); tapStops.push(st ? st.id : '');
+  if (taps.length === 2) {
+    buildSub();
+    if (!segCoords) { taps = [taps[0]]; tapStops = [tapStops[0]]; msg('Não consegui ligar esses dois pontos pela linha. Toque de novo onde DESCE.'); drawDraft(); return; }
+  }
+  drawDraft(); hint();
+}
+function drawDraft() {
   draft.clearLayers();
-  if (!vertices.length) return;
-  const color = EMOTIONS[$('emotion').value].color;
-  if (mode === 'point') L.circleMarker(vertices[0], { radius: 9, color, fillOpacity: .7 }).addTo(draft);
-  else L.polyline(vertices, { color, weight: 5 }).addTo(draft);
-  $('bSave').disabled = mode === 'line' ? vertices.length < 2 : false;
+  if (segFree) {
+    if (taps.length > 1) L.polyline(taps, { color: '#1d4e89', weight: 6, dashArray: '8 6' }).addTo(draft);
+  } else if (segCoords) {
+    L.polyline(segCoords, { color: '#111', weight: 9, opacity: .8 }).addTo(draft);
+  }
+  const pts = segFree ? taps : (segCoords ? [segCoords[0], segCoords[segCoords.length - 1]]
+                                          : taps.map(t => nearest(t, REFS[segRef].parts).pt));
+  pts.forEach((p, i) => {
+    const first = i === 0, last = i === pts.length - 1 && pts.length > 1;
+    if (!segFree || first || last)
+      L.circleMarker(p, { radius: 8, color: '#111', weight: 2, fillColor: first ? '#2ca02c' : '#d62728', fillOpacity: 1 })
+        .bindTooltip((first ? 'Embarque' : 'Descida') + (!segFree && tapStops[first ? 0 : 1] ? ' (parada)' : ''), { permanent: true, direction: 'top' }).addTo(draft);
+  });
 }
-$('emotion').addEventListener('change', () => { if (vertices.length) redraw(); });
-$('bPoint').onclick = () => setMode('point');
-$('bLine').onclick = () => setMode('line');
-$('bCancel').onclick = () => { clearDraft(); msg('Rascunho limpo.'); };
+$('bL2Next').onclick = () => {
+  document.querySelectorAll('input[name=feel], input[name=att]').forEach(x => x.checked = false);
+  $('feelOther').value = ''; $('segComment').value = ''; $('msg3').textContent = '';
+  step('sL3');
+};
+$('bBack3').onclick = () => { step('sL2'); hint(); };
 
-function draw(f) {
-  const color = (EMOTIONS[f.emotion] || {}).color || '#555';
-  const label = (EMOTIONS[f.emotion] || {}).label || f.emotion;
-  const layer = f.type === 'point'
-    ? L.circleMarker([f.coords.lat, f.coords.lng], { radius: 9, color, fillOpacity: .7 })
-    : L.polyline(f.coords.map(c => [c.lat, c.lng]), { color, weight: 5 });
-  layer.bindPopup(`<b>${esc(label)}</b>${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
-}
-
-$('bSave').onclick = async () => {
-  if (!auth.currentUser || !vertices.length) return;
+// ----- L3 e L4: salvar o trecho -----
+$('bSaveSeg').onclick = async () => {
+  const fe = document.querySelector('input[name=feel]:checked'), at = document.querySelector('input[name=att]:checked');
+  const coords = segFree ? taps.map(t => [t.lat, t.lng]) : segCoords;
   const d = {
-    type: mode,
-    coords: mode === 'point'
-      ? { lat: vertices[0].lat, lng: vertices[0].lng }
-      : vertices.map(v => ({ lat: v.lat, lng: v.lng })),
-    emotion: $('emotion').value,
-    comment: $('comment').value.trim(),
+    type: segFree ? 'line' : 'segment',
+    lineRef: segRef || '',
+    coords: coords.map(([lat, lng]) => ({ lat: +lat.toFixed(6), lng: +lng.toFixed(6) })),
+    feeling: fe ? fe.value : '',
+    feelingOther: fe && fe.value === 'outra' ? $('feelOther').value.trim() : '',
+    attention: at ? at.value : '',
+    stopFrom: segFree ? '' : (tapStops[0] || ''),
+    stopTo: segFree ? '' : (tapStops[1] || ''),
+    comment: $('segComment').value.trim(),
     ts: serverTimestamp(),
     authorUid: auth.currentUser.uid
   };
-  $('bSave').disabled = true;
+  $('bSaveSeg').disabled = true; $('msg3').textContent = 'Salvando…';
   try {
     await addDoc(collection(db, 'features'), d);
-    draw(d); clearDraft(); $('comment').value = '';
-    msg('Registro salvo! Você pode marcar outros lugares ou concluir.');
-  } catch (err) { console.error(err); msg('Erro ao salvar: ' + err.code); $('bSave').disabled = false; }
+    draw(d); taps = []; tapStops = []; segCoords = null; drawDraft();
+    step('sDone');
+  } catch (err) { console.error(err); $('msg3').textContent = 'Erro ao salvar: ' + err.code + '. Tente de novo.'; }
+  $('bSaveSeg').disabled = false;
 };
+$('bAnother').onclick = startSegment;
+$('bEditLines').onclick = () => { selStopsLayer.clearLayers(); step('sL1'); refreshChosen(); };
+
+function draw(f) {
+  if (!f.coords || !f.coords.length) return;
+  const F = FEEL[f.feeling] || { color: '#888', label: 'Sem resposta' };
+  const label = f.feeling === 'outra' && f.feelingOther ? 'Outra: ' + f.feelingOther : F.label;
+  L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: F.color, weight: 7, opacity: .9, dashArray: f.type === 'line' ? '8 6' : null })
+    .bindPopup(`<b>${esc(label)}</b>${f.lineRef ? '<br>Linha ' + esc(f.lineRef) : ''}${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
+}
+
 $('bFim').onclick = () => show('stepFim');
+
 $('bVoltar').onclick = e => { e.preventDefault(); show('stepMapa'); };
 
 // ---------- Início: login anônimo e decide a etapa ----------

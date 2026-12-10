@@ -9,13 +9,36 @@ export const firebaseConfig = {
   appId: "1:241267336125:web:4520989031846b8cc728d4"
 };
 
-// Categorias emocionais (edite livremente; use as mesmas no firestore.rules)
-export const EMOTIONS = {
-  medo:        { label: "Medo",        color: "#c0392b" },
-  ansiedade:   { label: "Ansiedade",   color: "#e67e22" },
-  desconforto: { label: "Desconforto", color: "#f1c40f" },
-  seguranca:   { label: "Segurança",   color: "#27ae60" },
-  tranquilidade:{ label: "Tranquilidade", color: "#2980b9" }
+// ---------------------------------------------------------------
+// MAPA (L1 a L4)
+// ---------------------------------------------------------------
+// L3: "O que você sente neste trecho?" (as chaves são gravadas no banco; os textos podem mudar)
+export const FEELINGS = [
+  { key: "tranquilidade", label: "Tranquilidade ou calma", color: "#1f77b4" },
+  { key: "conforto",      label: "Conforto ou bem-estar",  color: "#2ca02c" },
+  { key: "alerta",        label: "Alerta ou atenção",      color: "#e6b800" },
+  { key: "desconforto",   label: "Desconforto",            color: "#ff7f0e" },
+  { key: "medo",          label: "Medo",                   color: "#d62728" },
+  { key: "raiva",         label: "Raiva ou indignação",    color: "#8c2d7a" },
+  { key: "outra",         label: "Outra, qual?",           color: "#555555" }
+];
+// L4: escala de atenção
+export const ATTENTION = [
+  { key: "1", label: "1 – Muito distraída" },
+  { key: "2", label: "2 – Distraída" },
+  { key: "3", label: "3 – Nem distraída nem atenta" },
+  { key: "4", label: "4 – Atenta" },
+  { key: "5", label: "5 – Muito atenta" },
+  { key: "pnr", label: "Prefiro não responder" }
+];
+export const MAP_TEXTS = {
+  L1: "Indique no mapa a linha de ônibus que você usa.",
+  L1_ajuda: "Busque pelo número ou pelo nome e marque na lista. A linha aparece no mapa. Pode indicar mais de uma.",
+  L2: "Marque no mapa o trecho da viagem sobre o qual você quer falar, do ponto onde embarca ao ponto onde desce.",
+  L3: "O que você sente neste trecho?",
+  L3_ajuda: "Escolha a principal.",
+  L4: "Neste trecho, você costuma estar mais distraída ou mais atenta?",
+  comentario: "Quer contar algo mais sobre este trecho? (opcional)"
 };
 
 // Centro inicial do mapa (Uberlândia-MG)

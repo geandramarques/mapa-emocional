@@ -15,6 +15,7 @@
   #legend div{display:flex;align-items:center;gap:6px;margin-top:3px}
   #legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
   #tools{display:none}
+  .leaflet-interactive:focus{outline:none}
 </style>
 </head>
 <body>
@@ -39,11 +40,11 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { firebaseConfig, EMOTIONS, MAP_CENTER, MAP_ZOOM, QUESTIONS } from './config.js';
+import { firebaseConfig, FEELINGS, ATTENTION, MAP_CENTER, MAP_ZOOM, QUESTIONS } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, collection, getDocs, getDoc, doc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -57,8 +58,10 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 const layer = L.layerGroup().addTo(map);
 let records = [];
 
-$('legend').innerHTML = Object.values(EMOTIONS)
-  .map(e => `<div><i style="background:${e.color}"></i>${e.label}</div>`).join('');
+const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
+const ATT = Object.fromEntries(ATTENTION.map(a => [a.key, a.label]));
+$('legend').innerHTML = FEELINGS
+  .map(e => `<div><i style="background:${e.color}"></i>${e.label.replace(', qual?', '')}</div>`).join('');
 
 $('bLogin').onclick = () =>
   signInWithEmailAndPassword(auth, $('email').value, $('pass').value)
@@ -72,35 +75,63 @@ onAuthStateChanged(auth, async user => {
   layer.clearLayers(); records = [];
   if (!isResearcher) return;
   try {
+    await linesReady;
     const snap = await getDocs(collection(db, 'features'));
     snap.forEach(d => { const f = d.data(); records.push({ id: d.id, ...f }); draw(f); });
     const nResp = (await getDocs(collection(db, 'respostas'))).size;
-    $('count').textContent = nResp + ' questionários · ' + records.length + ' registros no mapa';
+    $('count').textContent = nResp + ' questionários · ' + records.length + ' trechos no mapa';
     $('msg').textContent = '';
   } catch (err) { $('msg').textContent = 'Sem permissão de leitura: ' + err.code; }
 });
 
+// Linhas de ônibus e terminais (referência)
+const linesReady = Promise.all([
+  fetch('linhas.geojson').then(r => r.json()).then(gj => gj.features.forEach(f =>
+    f.geometry.coordinates.forEach(pt => L.polyline(pt.map(([lng, lat]) => [lat, lng]),
+      { color: '#555', weight: 2, opacity: .3 }).addTo(map)))),
+  fetch('terminais.geojson').then(r => r.json()).then(gj => gj.features.forEach(f =>
+    L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { radius: 5, color: '#111', fillColor: '#fff', fillOpacity: 1 })
+      .bindTooltip(f.properties.nome).addTo(map)))
+]).catch(console.error);
+
+const isArr = c => Array.isArray(c);
 function draw(f) {
-  const e = EMOTIONS[f.emotion] || { color: '#555', label: f.emotion };
-  const l = f.type === 'point'
-    ? L.circleMarker([f.coords.lat, f.coords.lng], { radius: 8, color: e.color, fillOpacity: .7 })
-    : L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: e.color, weight: 4 });
-  l.bindPopup(`<b>${e.label}</b>${f.comment ? '<br>' + f.comment.replace(/</g, '&lt;') : ''}`).addTo(layer);
+  const e = FEEL[f.feeling] || { color: '#888', label: 'Sem resposta' };
+  let l;
+  if (isArr(f.coords) && f.coords.length) l = L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: e.color, weight: 5, dashArray: f.type === 'line' ? '6 5' : null });
+  else if (f.coords && f.coords.lat != null) l = L.circleMarker([f.coords.lat, f.coords.lng], { radius: 6, color: '#999' });  // registros antigos de teste
+  else return;
+  const sent = f.feeling === 'outra' && f.feelingOther ? 'Outra: ' + f.feelingOther : e.label;
+  l.bindPopup(`<b>${sent.replace(/</g, '&lt;')}</b>${f.lineRef ? '<br>Linha ' + String(f.lineRef).replace(/</g, '&lt;') : ''}` +
+    `${f.attention ? '<br>Atenção: ' + (ATT[f.attention] || f.attention) : ''}` +
+    `${f.comment ? '<br><i>' + String(f.comment).replace(/</g, '&lt;') + '</i>' : ''}`).addTo(layer);
 }
 
 // Exporta GeoJSON (ordem [lng, lat] conforme a especificação)
+function geometry(r) {
+  if (isArr(r.coords)) return { type: 'LineString', coordinates: r.coords.map(c => [c.lng, c.lat]) };
+  return { type: 'Point', coordinates: [r.coords.lng, r.coords.lat] };
+}
 $('bExport').onclick = () => {
+  const tipo = { segment: 'trecho_sobre_linha', line: 'trecho_livre' };
   const geo = {
     type: 'FeatureCollection',
-    features: records.map(r => ({
+    features: records.filter(r => r.coords).map(r => ({
       type: 'Feature',
       properties: {
-        id: r.id, emotion: r.emotion, comment: r.comment || '',
-        authorUid: r.authorUid, ts: r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : null
+        id: r.id, authorUid: r.authorUid,
+        tipo: tipo[r.type] || r.type,
+        linha: r.lineRef || '',
+        sentimento: r.feeling || '',
+        sentimento_texto: r.feeling ? (r.feeling === 'outra' ? 'Outra' : FEEL[r.feeling]?.label || r.feeling) : '',
+        sentimento_outro: r.feelingOther || '',
+        atencao: r.attention === 'pnr' ? 'Prefiro não responder' : (r.attention || ''),
+        parada_embarque: r.stopFrom || '',
+        parada_descida: r.stopTo || '',
+        comentario: r.comment || '',
+        ts: r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : null
       },
-      geometry: r.type === 'point'
-        ? { type: 'Point', coordinates: [r.coords.lng, r.coords.lat] }
-        : { type: 'LineString', coordinates: r.coords.map(c => [c.lng, c.lat]) }
+      geometry: geometry(r)
     }))
   };
   const a = document.createElement('a');
@@ -136,10 +167,12 @@ $('bCsv').onclick = async () => {
     const snap = await getDocs(collection(db, 'respostas'));
     const cols = columns();
     const nMapa = {}; records.forEach(r => nMapa[r.authorUid] = (nMapa[r.authorUid] || 0) + 1);
-    const rows = [['authorUid', 'data', 'registros_no_mapa', ...cols]];
+    const lu = {}; (await getDocs(collection(db, 'linhasUsadas'))).forEach(d => lu[d.id] = d.data());
+    const rows = [['authorUid', 'data', 'trechos_no_mapa', 'l1_linhas', 'l1_outras', ...cols]];
     snap.forEach(d => {
-      const r = d.data(), a = r.answers || {};
-      rows.push([d.id, r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : '', nMapa[d.id] || 0, ...cols.map(c => a[c])]);
+      const r = d.data(), a = r.answers || {}, l = lu[d.id] || {};
+      rows.push([d.id, r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : '', nMapa[d.id] || 0,
+                 l.refs || '', l.outras || '', ...cols.map(c => a[c])]);
     });
     csvDownload(rows, 'questionario.csv');
   } catch (err) { $('msg').textContent = 'Erro: ' + err.code; }

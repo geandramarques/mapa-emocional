@@ -1,0 +1,109 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Central"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.275646,
+     -18.91379
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Umuarama"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.25408,
+     -18.88521
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Santa Luzia"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.22997,
+     -18.93748
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Planalto"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.32138,
+     -18.92908
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Industrial"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.2999,
+     -18.87833
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Novo Mundo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.20545,
+     -18.92207
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Dona Zulmira"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.31825,
+     -18.91017
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Terminal Canaã"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -48.327995,
+     -18.952746
+    ]
+   }
+  }
+ ]
+}
