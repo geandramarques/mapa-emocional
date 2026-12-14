@@ -156,8 +156,7 @@ export const QUESTIONS = [
       "Longa espera ou atraso do ônibus",
       "Ônibus lotado",
       "Comportamento de outros passageiros ou de pessoas no local",
-      "Trânsito intenso ou veículos em alta velocidade na travessia",
-      "Presença de animais soltos"
+      "Trânsito intenso ou veículos em alta velocidade na travessia"
     ] },
   { id: "c12", tipo: "textoLongo", texto: "Quais condições ou situações fazem você se sentir mais confortável ou tranquila ao usar o ônibus?" },
 
