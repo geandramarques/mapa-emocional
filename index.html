@@ -51,6 +51,9 @@
   .gOpts input{margin:0}
   .l2btns{display:flex;gap:6px}.l2btns button{flex:1;padding:11px 4px;font-size:15px;min-width:0}.l2btns #bL2Next{flex:1.3}
   .linkbtn{background:none;color:#1d4e89;font-weight:600;font-size:15px;text-decoration:underline;padding:8px 0 2px;display:block;margin:0 auto}
+  .novaPart{margin-top:18px;padding-top:12px;border-top:1px solid #e3e3e3;font-size:14px}
+  .novaBox{background:#fff8e6;border:1px solid #f0d58c;border-radius:8px;padding:10px 12px;margin-top:8px}
+  .novaBox p{margin:0 0 8px}.novaBox .row{display:flex;gap:8px}.novaBox button{flex:1;padding:10px;font-size:14px}
   .intro{background:#fff;border-left:4px solid #2d6a4f;padding:12px 14px;border-radius:6px}
   #qprog{position:sticky;top:0;z-index:5;background:#f4f6f5;padding:8px 0;display:flex;align-items:center;gap:10px}
   .qbar{flex:1;height:8px;background:#dfe6e2;border-radius:4px;overflow:hidden}
@@ -195,6 +198,13 @@
     <p class="help" style="margin-top:12px"><a class="link" href="RCLI_Eixo1_Mulheres_Transporte_Publico.pdf" target="_blank" rel="noopener" download>⬇ Baixar uma cópia do termo de consentimento (PDF)</a></p>
     <p class="help" style="margin-top:12px">Se perder esta página, peça os links pelo e-mail <span id="emailP"></span>.
        Você pode fazer uma pausa ou parar quando quiser.</p>
+    <div class="novaPart">
+      <a href="#" class="link" data-nova="1">Outra pessoa vai responder neste aparelho?</a>
+      <div class="novaBox" id="novaBox1" style="display:none">
+        <p>Isso encerra a participação atual neste aparelho: quem respondeu antes <b>não poderá mais voltar</b> para acrescentar trechos no mapa. As respostas já enviadas continuam guardadas.</p>
+        <div class="row"><button type="button" class="sec" data-cancel="1">Cancelar</button><button type="button" data-ok="1">Começar nova participação</button></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -287,6 +297,13 @@
     <h1>Obrigada pela sua participação!</h1>
     <p>Suas respostas foram registradas de forma anônima.</p>
     <p class="small">Se quiser voltar ao mapa e acrescentar algo, <a href="#" id="bVoltar" class="link">clique aqui</a>.</p>
+    <div class="novaPart">
+      <a href="#" class="link" data-nova="2">Outra pessoa vai responder neste aparelho?</a>
+      <div class="novaBox" id="novaBox2" style="display:none">
+        <p>Isso encerra a participação atual neste aparelho: quem respondeu antes <b>não poderá mais voltar</b> para acrescentar trechos no mapa. As respostas já enviadas continuam guardadas.</p>
+        <div class="row"><button type="button" class="sec" data-cancel="2">Cancelar</button><button type="button" data-ok="2">Começar nova participação</button></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -303,7 +320,7 @@
 import { firebaseConfig, FEELINGS, ATTENTION, MAP_TEXTS, MAP_CENTER, MAP_ZOOM, TITULO, RESUMO, RCLE,
          CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA , MAPILLARY_TOKEN } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, addDoc, doc, getDoc, setDoc, query, where, getDocs, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -595,6 +612,14 @@ const TUT_DEMO = {"linha":[[[-48.23035,-18.9372],[-48.22988,-18.9374],[-48.23099
 
 // Camadas de fundo: mapa de ruas (OpenStreetMap) e imagem de satélite (Esri World Imagery, uso livre com atribuição)
 const DESKTOP = matchMedia('(min-width:601px)').matches;   // tela de computador
+// textos do mapa e do tutorial: "toque" em tela de toque (celular, tablet), "clique" com mouse (computador)
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+function T(t) {
+  if (TOUCH) return t.replace(/\bclique em\b/g, 'toque em').replace(/\bClique em\b/g, 'Toque em');
+  return t.replace('(ou dois dedos)', '(ou a rodinha do mouse)')
+    .replace(/\btoque\b/g, 'clique').replace(/\bToque\b/g, 'Clique')
+    .replace(/\btocando\b/g, 'clicando').replace(/\bTocando\b/g, 'Clicando');
+}
 function placeControls(m) {      // créditos do mapa: pequenos, no canto de baixo à direita
   m.attributionControl.setPosition('bottomright');
   m.attributionControl.setPrefix(false);
@@ -664,9 +689,10 @@ function hand(c) {
 function drawTut() {
   const d = TUT[tStep];
   $('tstep').textContent = `Passo ${tStep + 1} de ${TUT.length}`;
-  $('tTitle').textContent = d.t; $('tText').textContent = d.x; $('tMock').innerHTML = d.m();
+  $('tTitle').textContent = T(d.t); $('tText').textContent = T(d.x); $('tMock').innerHTML = d.m();
   $('tBack').style.visibility = tStep ? 'visible' : 'hidden';
   $('tNext').textContent = tStep === TUT.length - 1 ? 'Começar' : 'Próximo';
+  tmap.invalidateSize();          // o cartão muda de altura a cada passo; o mapa se ajusta antes de enquadrar
   tLayer.clearLayers();
   const line = TUT_DEMO.linha.map(p => p.map(ll));
   const seg = TUT_DEMO.trecho.map(ll);
@@ -674,7 +700,8 @@ function drawTut() {
   const pad = window.innerWidth < 700 ? [20, 20] : [40, 40];
   if (tStep === 0) { tmap.fitBounds(L.latLngBounds(line.flat()), { padding: pad }); return; }
   TUT_DEMO.paradas.forEach(c => L.circleMarker(ll(c), { radius: 5, color: '#1d4e89', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(tLayer));
-  tmap.fitBounds(L.latLngBounds(seg), { paddingTopLeft: [60, 80], paddingBottomRight: [60, 50] });
+  if (tStep === 1) tmap.setView(ll(TUT_DEMO.embarque), 16);   // passo do embarque: aproxima direto na parada
+  else tmap.fitBounds(L.latLngBounds(seg), { paddingTopLeft: [60, 80], paddingBottomRight: [60, 50] });
   if (tStep >= 2) L.polyline(seg, { color: tStep >= 3 ? '#e6b800' : '#111', weight: 9, opacity: .9 }).addTo(tLayer);
   tMarker(TUT_DEMO.embarque, '#2ca02c', 'Embarque (parada)').addTo(tLayer);
   if (tStep === 1) hand(TUT_DEMO.embarque).addTo(tLayer);
@@ -699,11 +726,13 @@ function stopSize() {
   const z = map ? map.getZoom() : 13;
   return z <= 13 ? { radius: 2.5, weight: 1 } : z === 14 ? { radius: 3.5, weight: 1.5 } : { radius: 5, weight: 2 };
 }
+const TERMINALS = [];           // terminais: valem como parada das linhas que passam por eles
+const TERM_R = 250;             // distância máxima da linha ao terminal
 const SNAP_MAX = 600;            // distância máxima para o toque grudar na parada
 const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
 const LINE_STYLE = { color: '#555', weight: 3, opacity: .55 };
 const CHOSEN_STYLE = { color: '#1d4e89', weight: 5, opacity: .85 };
-const msg = t => $('msg').textContent = t;
+const msg = t => $('msg').textContent = T(t);
 const isPhone = () => window.innerWidth <= 600;
 
 function setMin(on) {
@@ -781,8 +810,11 @@ async function loadTerminals() {
     const gj = await (await fetch('terminais.geojson')).json();
     for (const f of gj.features) {
       const [lng, lat] = f.geometry.coordinates;
-      L.circleMarker([lat, lng], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false })
-        .bindTooltip(f.properties.nome.replace('Terminal ', 'T. '), { permanent: true, direction: 'right', className: 'term-lbl', offset: [6, 0] })
+      const nome = f.properties.nome;
+      TERMINALS.push({ id: 'terminal:' + nome.replace('Terminal ', ''), ll: L.latLng(lat, lng) });
+      L.circleMarker([lat, lng], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
+        .bindTooltip(nome.replace('Terminal ', 'T. '), { permanent: true, direction: 'right', className: 'term-lbl', offset: [6, 0] })
+        .on('click', () => onTerminal(nome, L.latLng(lat, lng)))
         .addTo(map);
     }
   } catch (err) { console.error(err); }
@@ -807,7 +839,8 @@ function meters(a, b) {
 }
 function nearestStop(ref, ll) {
   let best = null;
-  for (const s of STOPS[ref] || []) { const d = meters(ll, s.ll); if (!best || d < best.d) best = { d, s }; }
+  const terms = REFS[ref] ? TERMINALS.filter(t => nearest(t.ll, REFS[ref].parts).d <= TERM_R) : [];
+  for (const s of [...(STOPS[ref] || []), ...terms]) { const d = meters(ll, s.ll); if (!best || d < best.d) best = { d, s }; }
   // ninguém sobe ou desce do ônibus fora da parada: o toque vai sempre para a parada mais próxima
   // da linha (até 600 m, para não pular para longe em trechos sem parada cadastrada)
   return best && best.d <= SNAP_MAX ? best.s : null;
@@ -927,7 +960,7 @@ const mlyDate = t => t ? new Date(t).toLocaleDateString('pt-BR', { month: 'short
 function mlyOpen(p) {                   // foto grande, toca em qualquer lugar para fechar
   let ov = document.getElementById('mlyBig');
   if (!ov) { ov = document.createElement('div'); ov.id = 'mlyBig'; ov.onclick = e => { if (e.target.tagName !== 'A') ov.remove(); }; document.body.appendChild(ov); }
-  ov.innerHTML = `<div><img src="${p.big}" alt="Foto da rua"><p>Foto de ${mlyDate(p.data)} · © <a href="https://www.mapillary.com/app/?pKey=${p.id}" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA) · toque para fechar</p></div>`;
+  ov.innerHTML = `<div><img src="${p.big}" alt="Foto da rua"><p>Foto de ${mlyDate(p.data)} · © <a href="https://www.mapillary.com/app/?pKey=${p.id}" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA) · ${T('toque para fechar')}</p></div>`;
 }
 
 let photoGen = 0;
@@ -999,6 +1032,12 @@ function onLineTap(ref, latlng) {
   else onTap(latlng);
 }
 // L1: se só uma linha passa ali, marca/desmarca; se várias, mostra a lista para escolher
+// toque num terminal: ao marcar o trecho, vale como embarque/descida da linha escolhida (se ela passa por ele)
+function onTerminal(nome, latlng) {
+  if (!$('sL2').classList.contains('on') || segFree || !REFS[segRef]) { if ($('sL2').classList.contains('on')) onTap(latlng); return; }
+  if (nearest(latlng, REFS[segRef].parts).d > TERM_R) { msg('Esta linha não passa por este terminal.'); return; }
+  onTap(latlng, { id: 'terminal:' + nome.replace('Terminal ', ''), ll: latlng });
+}
 function pickLines(latlng) {
   const near = refsNear(latlng);
   if (!near.length) return;
@@ -1015,15 +1054,15 @@ function pickLines(latlng) {
   });
   L.popup({ maxWidth: 260 }).setLatLng(latlng).setContent(div).openOn(map);
 }
-function onTap(latlng) {
+function onTap(latlng, forced) {
   if ($('sL1').classList.contains('on')) return;
   if (!$('sL2').classList.contains('on')) return;
   if (segFree) { taps.push(latlng); drawDraft(); hint(); return; }
   if (!REFS[segRef]) return;
   // gruda na parada mais próxima da linha escolhida, se houver uma perto
-  const st = nearestStop(segRef, latlng);
+  const st = forced || nearestStop(segRef, latlng);
   if (st) latlng = st.ll;
-  if (nearest(latlng, REFS[segRef].parts).d > 150) { msg('Toque mais perto da linha azul.'); return; }
+  if (!forced && nearest(latlng, REFS[segRef].parts).d > 150) { msg('Toque mais perto da linha azul.'); return; }
   if (taps.length >= 2) { taps = []; tapStops = []; segCoords = null; }
   taps.push(latlng); tapStops.push(st ? st.id : '');
   if (taps.length === 2) {
@@ -1046,7 +1085,7 @@ function drawDraft() {
     const first = i === 0, last = i === pts.length - 1 && pts.length > 1;
     if (!segFree || first || last)
       L.circleMarker(p, { radius: 8, color: '#111', weight: 2, fillColor: first ? '#2ca02c' : '#d62728', fillOpacity: 1 })
-        .bindTooltip((first ? 'Embarque' : 'Descida') + (!segFree && tapStops[first ? 0 : 1] ? ' (parada)' : ''), { permanent: true, direction: 'top' }).addTo(draft);
+        .bindTooltip((first ? 'Embarque' : 'Descida') + (segFree ? '' : (String(tapStops[first ? 0 : 1] || '').startsWith('terminal:') ? ' (terminal)' : tapStops[first ? 0 : 1] ? ' (parada)' : '')), { permanent: true, direction: 'top' }).addTo(draft);
   });
 }
 $('bL2Next').onclick = () => {
@@ -1099,6 +1138,18 @@ function draw(f) {
 $('bFim').onclick = () => show('stepFim');
 
 $('bVoltar').onclick = e => { e.preventDefault(); show('stepMapa'); };
+
+// Nova participante no mesmo aparelho: encerra o login anônimo atual e começa do zero
+document.addEventListener('click', async e => {
+  const t = e.target, n = t.dataset;
+  if (n.nova) { e.preventDefault(); $('novaBox' + n.nova).style.display = ''; }
+  else if (n.cancel) $('novaBox' + n.cancel).style.display = 'none';
+  else if (n.ok) {
+    t.disabled = true; t.textContent = 'Aguarde…';
+    try { await signOut(auth); } catch (err) { console.error(err); }
+    location.reload();
+  }
+});
 
 // ---------- Início: login anônimo e decide a etapa ----------
 signInAnonymously(auth).then(async () => {
