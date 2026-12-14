@@ -49,6 +49,8 @@
   .gOpts label{display:flex;align-items:center;gap:4px;border:1px solid #ccc;border-radius:16px;padding:5px 10px;font-size:14px;cursor:pointer}
   .gOpts label:has(input:checked){background:#2d6a4f;color:#fff;border-color:#2d6a4f}
   .gOpts input{margin:0}
+  .l2btns{display:flex;gap:6px}.l2btns button{flex:1;padding:11px 4px;font-size:15px;min-width:0}.l2btns #bL2Next{flex:1.3}
+  .linkbtn{background:none;color:#1d4e89;font-weight:600;font-size:15px;text-decoration:underline;padding:8px 0 2px;display:block;margin:0 auto}
   .intro{background:#fff;border-left:4px solid #2d6a4f;padding:12px 14px;border-radius:6px}
   #qprog{position:sticky;top:0;z-index:5;background:#f4f6f5;padding:8px 0;display:flex;align-items:center;gap:10px}
   .qbar{flex:1;height:8px;background:#dfe6e2;border-radius:4px;overflow:hidden}
@@ -96,6 +98,10 @@
   .msg{font-weight:600;color:#2d6a4f;margin-top:8px;min-height:1.2em}
   .leaflet-interactive:focus{outline:none}
   .leaflet-control-layers{font-size:13px}
+  #map .leaflet-top.leaflet-left .leaflet-control,#tmap .leaflet-top.leaflet-left .leaflet-control{clear:none}
+  #map .leaflet-left .leaflet-control-attribution,#tmap .leaflet-left .leaflet-control-attribution{clear:both!important;margin-top:4px;background:rgba(255,255,255,.75)}   /* + e − ao lado de Mapa | Satélite */
+  .leaflet-control-layers-expanded{padding:3px 8px}
+  .leaflet-control-layers-base label{margin:0!important}
   .leaflet-control-layers label{display:inline-block!important;margin:0 6px 0 0!important;font-weight:600}
   .leaflet-control-layers-base{display:flex}
   #stepTutorial{position:fixed;inset:0;display:none;background:#f4f6f5}
@@ -130,6 +136,7 @@
     #panel h1{font-size:15px}
     #panel label{margin:6px 0 2px}
     .leaflet-bottom{bottom:auto;top:132px}
+    #map .leaflet-control-attribution,#tmap .leaflet-control-attribution{font-size:9px;max-width:55vw;line-height:1.3}
   }
 </style>
 </head>
@@ -227,12 +234,12 @@
       <label for="segLine" class="hm">Em qual linha foi esta viagem?</label>
       <select id="segLine" class="hm"></select>
       <div id="msg" class="msg"></div>
-      <div class="row">
+      <div class="row l2btns">
         <button id="bUndo" class="sec" type="button">Desfazer</button>
         <button id="bRestart" class="sec" type="button">Recomeçar</button>
+        <button id="bL2Next" disabled>Continuar</button>
       </div>
-      <button id="bL2Next" class="wide" disabled>Continuar</button>
-      <button id="bL2Back" class="wide sec" type="button">Voltar às linhas</button>
+      <button id="bL2Back" class="linkbtn" type="button">← Voltar às linhas</button>
     </div>
 
     <!-- L3 e L4 -->
@@ -596,8 +603,8 @@ const TUT = [
     m: () => `<div class="mock"><div class="msearch">T131</div>
       <div class="mrow"><input type="checkbox" checked disabled> <b>T131</b> <small>${esc(TUT_DEMO.desc)}</small></div></div>` },
   { t: 'Toque onde você embarca',
-    x: 'Escolha a linha da viagem e toque sobre ela, perto do ponto onde você sobe no ônibus. O toque "gruda" na parada mais próxima (as bolinhas). Para se localizar melhor, use o botão "Mapa | Satélite", no alto do mapa, e alterne entre o mapa de ruas e a imagem de satélite.',
-    m: () => `<div class="mock"><span class="mbtn sec">◉ Mapa</span><span class="mbtn sec">○ Satélite</span></div>` },
+    x: 'Escolha a linha da viagem e toque sobre ela, perto do ponto onde você sobe no ônibus. O toque "gruda" na parada mais próxima (as bolinhas). Use os botões + e − (ou dois dedos) para aproximar ou afastar o mapa, e o botão "Mapa | Satélite" para trocar entre o mapa de ruas e a imagem de satélite.',
+    m: () => `<div class="mock"><span class="mbtn sec">+</span><span class="mbtn sec">−</span>&nbsp;&nbsp;<span class="mbtn sec">◉ Mapa</span><span class="mbtn sec">○ Satélite</span></div>` },
   { t: 'Toque onde você desce',
     x: 'Agora toque no ponto onde você desce. O trecho entre o embarque e a descida fica destacado. Errou? Use "Desfazer" ou "Recomeçar".',
     m: () => `<div class="mock"><span class="mbtn sec">Desfazer</span><span class="mbtn sec">Recomeçar</span><span class="mbtn">Continuar</span></div>` },
@@ -615,8 +622,9 @@ const ll = c => [c[1], c[0]];
 function initTutorial() {
   tStep = 0;
   if (!tmap) {
-    tmap = L.map('tmap', { zoomControl: false, attributionControl: true });
-    baseLayers(tmap, 'topright');
+    tmap = L.map('tmap', { zoomControl: true, attributionControl: true });
+    baseLayers(tmap, 'topleft');   // igual ao mapa de verdade: + e − e Mapa | Satélite à esquerda
+    tmap.attributionControl.setPosition('topleft'); tmap.attributionControl.setPrefix('Leaflet');
     tLayer = L.layerGroup().addTo(tmap);
   }
   setTimeout(() => { tmap.invalidateSize(); drawTut(); }, 60);
@@ -661,6 +669,11 @@ let others = [];                 // L1: linhas digitadas
 let segRef = null, segFree = false, taps = [], tapStops = [], segCoords = null;
 const STOPS = {};                // paradas por linha: ref -> [{id, ll}]
 let stopsLayer, selStopsLayer;
+// tamanho das bolinhas das paradas conforme o zoom: pequenas de longe, maiores de perto
+function stopSize() {
+  const z = map ? map.getZoom() : 13;
+  return z <= 13 ? { radius: 2.5, weight: 1 } : z === 14 ? { radius: 3.5, weight: 1.5 } : { radius: 5, weight: 2 };
+}
 const SNAP_M = 80;               // distância máxima para o toque grudar na parada
 const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
 const LINE_STYLE = { color: '#555', weight: 3, opacity: .55 };
@@ -702,6 +715,7 @@ function initMap() {
   mapReady = true;
   map = L.map('map').setView(MAP_CENTER, MAP_ZOOM);
   baseLayers(map, 'topleft');
+  map.attributionControl.setPosition('topleft'); map.attributionControl.setPrefix('Leaflet');
   linesLayer = L.layerGroup().addTo(map);
   stopsLayer = L.layerGroup();
   selStopsLayer = L.layerGroup().addTo(map);
@@ -709,6 +723,7 @@ function initMap() {
   draft = L.layerGroup().addTo(map);
   // paradas só aparecem com o mapa aproximado (zoom de rua)
 
+  map.on('zoomend', () => { const st = stopSize(); selStopsLayer.eachLayer(m => m.setStyle && m.setStyle(st)); });
   map.on('click', e => onTap(e.latlng));
   step('sL1');
   Promise.all([loadLines(), loadTerminals(), loadStops()]).finally(loadMine);
@@ -759,7 +774,7 @@ async function loadStops() {
 }
 function showLineStops(ref) {
   selStopsLayer.clearLayers();
-  (STOPS[ref] || []).forEach(s => L.circleMarker(s.ll, { radius: 5, color: '#1d4e89', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(selStopsLayer));
+  (STOPS[ref] || []).forEach(s => L.circleMarker(s.ll, Object.assign({ color: '#1d4e89', fillColor: '#fff', fillOpacity: 1, interactive: false }, stopSize())).addTo(selStopsLayer));
 }
 function meters(a, b) {
   const k = Math.cos(a.lat * Math.PI / 180) * 111320;
