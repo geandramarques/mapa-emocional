@@ -54,6 +54,7 @@ export const MAPILLARY_TOKEN = 'MLY|40696037523375290|de292dc567e284224e47e04ad1
 // ---------------------------------------------------------------
 export const TITULO = "Como você se sente no transporte público de Uberlândia?";
 export const RESUMO = [
+  "Este questionário é para ser <b>respondido por mulheres</b>: queremos entender como as mulheres se sentem ao usar o ônibus em Uberlândia.",
   "Leva cerca de <b>15 minutos</b>: algumas perguntas e depois marcar lugares e trajetos num mapa.",
   "É <b>anônima</b>: não pedimos nome nem documentos. Se quiser deixar um contato no final, ele fica guardado separado das suas respostas.",
   "É <b>voluntária</b>, sem despesa nem remuneração, e você pode desistir a qualquer momento.",
