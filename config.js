@@ -45,6 +45,10 @@ export const MAP_TEXTS = {
 export const MAP_CENTER = [-18.9186, -48.2772];
 export const MAP_ZOOM = 13;
 
+// Fotos da rua (Mapillary): aparecem ao marcar embarque/descida e no painel.
+// Para DESLIGAR as fotos, apague o token e deixe só as aspas vazias: ''
+export const MAPILLARY_TOKEN = 'MLY|40696037523375290|de292dc567e284224e47e04ad13a18d3';
+
 // ---------------------------------------------------------------
 // TELA DE ABERTURA: resumo curto mostrado antes do termo completo
 // ---------------------------------------------------------------

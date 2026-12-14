@@ -138,6 +138,14 @@
     .leaflet-bottom{bottom:auto;top:132px}
     #map .leaflet-control-attribution,#tmap .leaflet-control-attribution{font-size:9px;max-width:55vw;line-height:1.3}
   }
+  #stopPhotos{display:flex;gap:8px;margin:6px 0}
+  #stopPhotos:empty{display:none}
+  #stopPhotos figure{margin:0;flex:1;max-width:150px;cursor:pointer}
+  #stopPhotos img{width:100%;height:72px;object-fit:cover;border-radius:6px;display:block;background:#eee}
+  #stopPhotos figcaption{font-size:11px;color:#555;margin-top:2px}
+  #mlyBig{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:10px}
+  #mlyBig img{max-width:100%;max-height:80vh;border-radius:6px;display:block}
+  #mlyBig p{color:#ddd;font-size:12px;text-align:center;margin:6px 0 0}#mlyBig a{color:#9cd}
 </style>
 </head>
 <body>
@@ -234,6 +242,7 @@
       <label for="segLine" class="hm">Em qual linha foi esta viagem?</label>
       <select id="segLine" class="hm"></select>
       <div id="msg" class="msg"></div>
+      <div id="stopPhotos"></div>
       <div class="row l2btns">
         <button id="bUndo" class="sec" type="button">Desfazer</button>
         <button id="bRestart" class="sec" type="button">Recomeçar</button>
@@ -290,7 +299,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
 import { firebaseConfig, FEELINGS, ATTENTION, MAP_TEXTS, MAP_CENTER, MAP_ZOOM, TITULO, RESUMO, RCLE,
-         CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA } from './config.js';
+         CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA , MAPILLARY_TOKEN } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, addDoc, doc, getDoc, setDoc, query, where, getDocs, serverTimestamp }
@@ -876,7 +885,53 @@ function chooseSegLine() {
 }
 $('segLine').onchange = chooseSegLine;
 function resetTaps() { taps = []; tapStops = []; segCoords = null; drawDraft(); hint(); }
+
+// ---------- Fotos do Mapillary (desligadas se MAPILLARY_TOKEN estiver vazio no config.js) ----------
+const mlyCache = {};
+async function mlyPhoto(ll) {          // foto mais próxima (até ~50 m) do ponto; null se não houver
+  if (!MAPILLARY_TOKEN) return null;
+  const key = ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5);
+  if (key in mlyCache) return mlyCache[key];
+  const d = 0.00045;
+  const url = 'https://graph.mapillary.com/images?access_token=' + encodeURIComponent(MAPILLARY_TOKEN) +
+    '&fields=id,thumb_256_url,thumb_1024_url,captured_at,computed_geometry,geometry&limit=30' +
+    `&bbox=${ll.lng - d},${ll.lat - d},${ll.lng + d},${ll.lat + d}`;
+  let best = null;
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const js = await r.json();
+    for (const im of js.data || []) {
+      const g = (im.computed_geometry || im.geometry || {}).coordinates; if (!g) continue;
+      const dist = Math.hypot((g[0] - ll.lng) * Math.cos(ll.lat * Math.PI / 180), g[1] - ll.lat) * 111320;
+      if (!best || dist < best.dist) best = { dist, id: im.id, thumb: im.thumb_256_url, big: im.thumb_1024_url, data: im.captured_at };
+    }
+  } catch (err) { console.warn('Mapillary:', err); return null; }   // sem rede: só não mostra
+  return (mlyCache[key] = best);
+}
+const mlyDate = t => t ? new Date(t).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '';
+function mlyOpen(p) {                   // foto grande, toca em qualquer lugar para fechar
+  let ov = document.getElementById('mlyBig');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'mlyBig'; ov.onclick = e => { if (e.target.tagName !== 'A') ov.remove(); }; document.body.appendChild(ov); }
+  ov.innerHTML = `<div><img src="${p.big}" alt="Foto da rua"><p>Foto de ${mlyDate(p.data)} · © <a href="https://www.mapillary.com/app/?pKey=${p.id}" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA) · toque para fechar</p></div>`;
+}
+
+let photoGen = 0;
+async function renderPhotos() {         // miniaturas do embarque e da descida, sem atrasar a marcação
+  const box = $('stopPhotos'), gen = ++photoGen;
+  if (!MAPILLARY_TOKEN || segFree || !taps.length) { box.innerHTML = ''; return; }
+  const pts = segCoords ? [segCoords[0], segCoords[segCoords.length - 1]].map(c => L.latLng(c)) : taps.slice(0, 2);
+  const res = await Promise.all(pts.map(mlyPhoto));
+  if (gen !== photoGen) return;         // a pessoa já tocou de novo
+  box.innerHTML = '';
+  res.forEach((p, i) => {
+    if (!p) return;
+    const f = document.createElement('figure');
+    f.innerHTML = `<img src="${p.thumb}" alt="Foto da rua"><figcaption>${i ? 'Descida' : 'Embarque'} · ${mlyDate(p.data)} · © Mapillary</figcaption>`;
+    f.onclick = () => mlyOpen(p); box.appendChild(f);
+  });
+}
 function hint() {
+  renderPhotos();
   if (segFree) msg(taps.length < 2 ? 'Toque no mapa no ponto onde EMBARCA e siga tocando pelo caminho até onde DESCE.'
                                    : 'Continue tocando pelo caminho ou clique em Continuar.');
   else msg(!taps.length ? 'Toque sobre a linha azul no ponto onde você EMBARCA (as bolinhas são as paradas).'

@@ -16,6 +16,14 @@
   #legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
   #tools{display:none}
   .leaflet-interactive:focus{outline:none}
+  #stopPhotos{display:flex;gap:8px;margin:6px 0}
+  #stopPhotos:empty{display:none}
+  #stopPhotos figure{margin:0;flex:1;max-width:150px;cursor:pointer}
+  #stopPhotos img{width:100%;height:72px;object-fit:cover;border-radius:6px;display:block;background:#eee}
+  #stopPhotos figcaption{font-size:11px;color:#555;margin-top:2px}
+  #mlyBig{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:10px}
+  #mlyBig img{max-width:100%;max-height:80vh;border-radius:6px;display:block}
+  #mlyBig p{color:#ddd;font-size:12px;text-align:center;margin:6px 0 0}#mlyBig a{color:#9cd}
 </style>
 </head>
 <body>
@@ -40,7 +48,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { firebaseConfig, FEELINGS, ATTENTION, MAP_CENTER, MAP_ZOOM, QUESTIONS } from './config.js';
+import { firebaseConfig, FEELINGS, ATTENTION, MAP_CENTER, MAP_ZOOM, QUESTIONS , MAPILLARY_TOKEN } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -107,6 +115,36 @@ function baseLayers(m, pos) {
   L.control.layers({ 'Mapa': osm, 'Satélite': sat }, null, { position: pos || 'topleft', collapsed: false }).addTo(m);
 }
 
+
+// ---------- Fotos do Mapillary (desligadas se MAPILLARY_TOKEN estiver vazio no config.js) ----------
+const mlyCache = {};
+async function mlyPhoto(ll) {          // foto mais próxima (até ~50 m) do ponto; null se não houver
+  if (!MAPILLARY_TOKEN) return null;
+  const key = ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5);
+  if (key in mlyCache) return mlyCache[key];
+  const d = 0.00045;
+  const url = 'https://graph.mapillary.com/images?access_token=' + encodeURIComponent(MAPILLARY_TOKEN) +
+    '&fields=id,thumb_256_url,thumb_1024_url,captured_at,computed_geometry,geometry&limit=30' +
+    `&bbox=${ll.lng - d},${ll.lat - d},${ll.lng + d},${ll.lat + d}`;
+  let best = null;
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const js = await r.json();
+    for (const im of js.data || []) {
+      const g = (im.computed_geometry || im.geometry || {}).coordinates; if (!g) continue;
+      const dist = Math.hypot((g[0] - ll.lng) * Math.cos(ll.lat * Math.PI / 180), g[1] - ll.lat) * 111320;
+      if (!best || dist < best.dist) best = { dist, id: im.id, thumb: im.thumb_256_url, big: im.thumb_1024_url, data: im.captured_at };
+    }
+  } catch (err) { console.warn('Mapillary:', err); return null; }   // sem rede: só não mostra
+  return (mlyCache[key] = best);
+}
+const mlyDate = t => t ? new Date(t).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '';
+function mlyOpen(p) {                   // foto grande, toca em qualquer lugar para fechar
+  let ov = document.getElementById('mlyBig');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'mlyBig'; ov.onclick = e => { if (e.target.tagName !== 'A') ov.remove(); }; document.body.appendChild(ov); }
+  ov.innerHTML = `<div><img src="${p.big}" alt="Foto da rua"><p>Foto de ${mlyDate(p.data)} · © <a href="https://www.mapillary.com/app/?pKey=${p.id}" target="_blank" rel="noopener">Mapillary</a> (CC BY-SA) · toque para fechar</p></div>`;
+}
+
 const isArr = c => Array.isArray(c);
 function draw(f) {
   const e = FEEL[f.feeling] || { color: '#888', label: 'Sem resposta' };
@@ -118,6 +156,15 @@ function draw(f) {
   l.bindPopup(`<b>${sent.replace(/</g, '&lt;')}</b>${f.lineRef ? '<br>Linha ' + String(f.lineRef).replace(/</g, '&lt;') : ''}` +
     `${f.attention ? '<br>Atenção: ' + (ATT[f.attention] || f.attention) : ''}` +
     `${f.comment ? '<br><i>' + String(f.comment).replace(/</g, '&lt;') + '</i>' : ''}`).addTo(layer);
+  // foto da rua no ponto clicado do trecho
+  l.on('popupopen', async e => {
+    const pop = e.popup, el = pop.getElement(); if (!MAPILLARY_TOKEN || !el || el.querySelector('.mly')) return;
+    const p = await mlyPhoto(pop.getLatLng()); if (!p) return;
+    const fig = document.createElement('div'); fig.className = 'mly';
+    fig.innerHTML = `<img src="${p.thumb}" style="width:200px;border-radius:6px;margin-top:6px;cursor:pointer;display:block"><small>${mlyDate(p.data)} · © Mapillary</small>`;
+    fig.querySelector('img').onclick = () => mlyOpen(p);
+    el.querySelector('.leaflet-popup-content').appendChild(fig); pop.update();
+  });
 }
 
 // Exporta GeoJSON (ordem [lng, lat] conforme a especificação)
