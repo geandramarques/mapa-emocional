@@ -52,9 +52,7 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 const map = L.map('map').setView(MAP_CENTER, MAP_ZOOM);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
+baseLayers(map, 'topleft');
 const layer = L.layerGroup().addTo(map);
 let records = [];
 
@@ -93,6 +91,21 @@ const linesReady = Promise.all([
     L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { radius: 5, color: '#111', fillColor: '#fff', fillOpacity: 1 })
       .bindTooltip(f.properties.nome).addTo(map)))
 ]).catch(console.error);
+
+
+// Camadas de fundo: mapa de ruas (OpenStreetMap) e imagem de satélite (Esri World Imagery, uso livre com atribuição)
+function baseLayers(m, pos) {
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+    attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+  const sat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18,
+      attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics' }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
+  ]);
+  osm.addTo(m);
+  L.control.layers({ 'Mapa': osm, 'Satélite': sat }, null, { position: pos || 'topleft', collapsed: false }).addTo(m);
+}
 
 const isArr = c => Array.isArray(c);
 function draw(f) {
@@ -168,10 +181,10 @@ $('bCsv').onclick = async () => {
     const cols = columns();
     const nMapa = {}; records.forEach(r => nMapa[r.authorUid] = (nMapa[r.authorUid] || 0) + 1);
     const lu = {}; (await getDocs(collection(db, 'linhasUsadas'))).forEach(d => lu[d.id] = d.data());
-    const rows = [['authorUid', 'data', 'trechos_no_mapa', 'l1_linhas', 'l1_outras', ...cols]];
+    const rows = [['authorUid', 'data', 'questionario_completo', 'trechos_no_mapa', 'l1_linhas', 'l1_outras', ...cols]];
     snap.forEach(d => {
       const r = d.data(), a = r.answers || {}, l = lu[d.id] || {};
-      rows.push([d.id, r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : '', nMapa[d.id] || 0,
+      rows.push([d.id, r.ts && r.ts.toDate ? r.ts.toDate().toISOString() : '', r.completo === false ? 'não' : 'sim', nMapa[d.id] || 0,
                  l.refs || '', l.outras || '', ...cols.map(c => a[c])]);
     });
     csvDownload(rows, 'questionario.csv');

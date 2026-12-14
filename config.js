@@ -50,7 +50,7 @@ export const MAP_ZOOM = 13;
 // ---------------------------------------------------------------
 export const TITULO = "Como você se sente no transporte público de Uberlândia?";
 export const RESUMO = [
-  "Leva em média <b>10 minutos</b>: algumas perguntas e depois marcar lugares e trajetos num mapa.",
+  "Leva cerca de <b>15 minutos</b>: algumas perguntas e depois marcar lugares e trajetos num mapa.",
   "É <b>anônima</b>: não pedimos nome nem documentos. Se quiser deixar um contato no final, ele fica guardado separado das suas respostas.",
   "É <b>voluntária</b>, sem despesa nem remuneração, e você pode desistir a qualquer momento.",
   "Os dados serão usados <b>unicamente para produção científica</b>.",
@@ -61,7 +61,7 @@ export const RESUMO = [
 export const RCLE = [
   "Você está sendo convidada a participar da pesquisa intitulada “PERCEPÇÃO DE INSEGURANÇA DAS MULHERES NO TRANSPORTE PÚBLICO DE UMA CIDADE MÉDIA”, sob a responsabilidade dos pesquisadores Geandra Marques Carlos, Prof. Dr. João Vitor Meza Bravo e Profª. Drª. Silvana Philippi Camboim.",
   "Nesta pesquisa nós estamos buscando identificar e representar os elementos que tornam o transporte público – ônibus, trajetos, pontos e terminais – um ambiente inseguro para as mulheres.",
-  "Sua participação é voluntária, sem nenhuma despesa ou remuneração, e se dará por meio do preenchimento das questões disponibilizadas na próxima página. O preenchimento do formulário demora em média 10 minutos e você poderá desistir a qualquer momento. Garantimos o sigilo e confidencialidade de todos os dados, bem como o anonimato das respostas dos participantes. Os dados coletados serão utilizados unicamente para produção científica.",
+  "Sua participação é voluntária, sem nenhuma despesa ou remuneração, e se dará por meio do preenchimento das questões disponibilizadas na próxima página. O preenchimento do formulário demora cerca de 15 minutos e você poderá desistir a qualquer momento. Garantimos o sigilo e confidencialidade de todos os dados, bem como o anonimato das respostas dos participantes. Os dados coletados serão utilizados unicamente para produção científica.",
   "Nós, pesquisadores, atenderemos as orientações das Resoluções nº 466/2012, Capítulo XI, Item Xl.2: f e nº 510/2016, Capítulo VI, Art. 28: IV - manter os dados da pesquisa em arquivo, físico ou digital, sob sua guarda e responsabilidade, por um período mínimo de 5 (cinco) anos após o término da pesquisa. É compromisso do pesquisador responsável a divulgação dos resultados da pesquisa, em formato acessível ao grupo ou população que foi pesquisada (Resolução CNS nº 510 de 2016, Artigo 3º, Inciso IV). Os resultados da pesquisa serão publicados e ainda assim a sua identidade será preservada.",
   "Em qualquer momento, caso tenha qualquer dúvida ou reclamação a respeito da pesquisa, você poderá entrar em contato com o professor Dr. João Vitor Meza Bravo por meio do telefone 34 3239-4381 ou através do endereço Av. João Naves de Ávila, 2121 - Bairro Santa Mônica no campus Santa Mônica - Bloco 1H - Sala 1H35."
 ];
@@ -73,12 +73,16 @@ export const CONSENT_RESPOSTA = "Afirmo que aceito participar do projeto citado 
 // ---------------------------------------------------------------
 // QUESTIONÁRIO
 // Texto mostrado no topo do questionário
-export const QUEST_INTRO = "Obrigada por aceitar participar. As próximas perguntas tratam do seu perfil e dos seus hábitos de deslocamento de ônibus. Todas as perguntas são opcionais: você pode marcar ‘Prefiro não responder’, deixar em branco ou parar a qualquer momento. Não existem respostas certas ou erradas. Suas respostas são identificadas apenas por um código, e não pelo seu nome.";
+export const QUEST_INTRO = "Obrigada por aceitar participar. As próximas perguntas tratam do seu perfil e dos seus hábitos de deslocamento de ônibus. Todas as perguntas têm a opção ‘Prefiro não responder’, e você pode parar a qualquer momento. Não existem respostas certas ou erradas. Suas respostas são identificadas apenas por um código, e não pelo seu nome.";
 
 // Tipos: "secao" (título/texto, não é pergunta), "unica", "multipla", "texto", "textoLongo",
 //        "grade" (várias linhas com a mesma escala), "contato" (guardado SEPARADO das respostas)
 // outro: "Outro, qual?"  -> adiciona essa opção com campo para escrever
 // se: { id: "c13", valor: "Sim" } -> só aparece se a pergunta c13 tiver essa resposta
+// Todas as perguntas são obrigatórias e ganham a opção "Prefiro não responder" automaticamente
+//   (obrigatoria: false -> deixa de ser obrigatória; semPNR: true -> não acrescenta "Prefiro não responder").
+// O questionário é dividido em telas: cada "secao" começa uma tela nova.
+// novaPagina: true -> a pergunta começa uma tela nova; mesmaPagina: true (numa secao) -> não quebra a tela
 // id: vira o nome da coluna no CSV
 const PNR = "Prefiro não responder";
 
@@ -124,9 +128,9 @@ export const QUESTIONS = [
   { id: "c6", tipo: "unica", texto: "Para chegar ao seu destino, quantos ônibus você costuma pegar na mesma viagem?",
     opcoes: ["Um", "Dois", "Três ou mais", "Varia"] },
   { id: "c7", tipo: "unica", texto: "Quanto tempo você costuma esperar pelo ônibus?",
-    opcoes: ["Até 5 minutos", "De 6 a 15 minutos", "De 16 a 30 minutos", "Mais de 30 minutos", "Varia muito"] },
+    opcoes: ["Até 5 minutos", "De 6 a 15 minutos", "De 16 a 30 minutos", "Mais de 30 minutos"], outro: "Outro, qual?" },
   { id: "c8", tipo: "unica", texto: "Em geral, como é a lotação do ônibus no horário em que você viaja?",
-    opcoes: ["Com muitos assentos livres", "Com alguns assentos livres", "Cheio, com pessoas em pé", "Superlotado", "Varia muito", PNR] },
+    opcoes: ["Com muitos assentos livres", "Com alguns assentos livres", "Cheio, com pessoas em pé", "Superlotado", PNR], outro: "Outro, qual?" },
   { id: "c9", tipo: "unica", texto: "Com que frequência você mudou de linha, de ponto, de horário ou deixou de fazer uma viagem por se sentir insegura?",
     opcoes: ["Nunca", "Raramente", "Às vezes", "Frequentemente", "Sempre", PNR] },
   { id: "c10", tipo: "multipla", texto: "Você costuma adotar alguma destas estratégias ao usar o ônibus?", ajuda: "Pode marcar mais de uma opção.",
@@ -157,7 +161,7 @@ export const QUESTIONS = [
     ], outro: "Outra, qual?" },
   { id: "c12", tipo: "textoLongo", texto: "Quais condições ou situações fazem você se sentir mais confortável ou tranquila ao usar o ônibus?" },
 
-  { id: "c_bloco", tipo: "unica",
+  { id: "c_bloco", tipo: "unica", novaPagina: true, semPNR: true,
     texto: "As próximas perguntas são opcionais e tratam de situações de assédio ou violência no uso do ônibus. Você pode pular este bloco inteiro sem nenhum prejuízo. Não pedimos descrição detalhada, comprovação nem identificação de pessoas envolvidas.",
     ajuda: "Se precisar de apoio: Central de Atendimento à Mulher – Ligue 180 (gratuito, 24 horas). Em emergência, ligue 190.",
     opcoes: ["Quero responder", "Prefiro pular este bloco"] },
@@ -189,7 +193,7 @@ export const QUESTIONS = [
   { id: "d5", tipo: "unica", texto: "Você gostaria de receber a síntese dos resultados?",
     opcoes: ["Sim, por este contato", "Sim, por acesso a uma página sem cadastro", "Não"] },
 
-  { tipo: "secao", titulo: "Para finalizar" },
+  { tipo: "secao", titulo: "Para finalizar", mesmaPagina: true },
   { id: "f1", tipo: "textoLongo", texto: "Há algo mais que você gostaria de comentar sobre o tema?" }
 ];
 

@@ -50,6 +50,20 @@
   .gOpts label:has(input:checked){background:#2d6a4f;color:#fff;border-color:#2d6a4f}
   .gOpts input{margin:0}
   .intro{background:#fff;border-left:4px solid #2d6a4f;padding:12px 14px;border-radius:6px}
+  #qprog{position:sticky;top:0;z-index:5;background:#f4f6f5;padding:8px 0;display:flex;align-items:center;gap:10px}
+  .qbar{flex:1;height:8px;background:#dfe6e2;border-radius:4px;overflow:hidden}
+  .qbar i{display:block;height:100%;width:0;background:#2d6a4f;transition:width .3s}
+  #qprogTxt{font-size:13px;color:#555;white-space:nowrap}
+  .qpage{display:none}.qpage.on{display:block}
+  .gcards .gRow{display:none;border-top:0;min-height:120px}
+  .gcards .gRow.on{display:block}
+  .gNav{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+  .gNav button{background:#eef4f1;color:#2d6a4f;padding:8px 14px;font-size:15px}
+  .gNav span{font-size:13px;color:#555}
+  .gcards .gTxt{font-size:16px;font-weight:600;margin:6px 0 10px}
+  .gcards .gOpts label{padding:9px 13px;font-size:15px}
+  .opt.pnr{color:#666;border-top:1px dashed #ddd;margin-top:4px;padding-top:8px}
+
   /* Etapa do mapa */
   #stepMapa{position:fixed;inset:0;display:none}
   #stepMapa.on{display:block}
@@ -81,6 +95,9 @@
   .sw{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
   .msg{font-weight:600;color:#2d6a4f;margin-top:8px;min-height:1.2em}
   .leaflet-interactive:focus{outline:none}
+  .leaflet-control-layers{font-size:13px}
+  .leaflet-control-layers label{display:inline-block!important;margin:0 6px 0 0!important;font-weight:600}
+  .leaflet-control-layers-base{display:flex}
   #stepTutorial{position:fixed;inset:0;display:none;background:#f4f6f5}
   #stepTutorial.on{display:flex;flex-direction:column}
   #tmap{flex:1;min-height:40vh}
@@ -112,7 +129,7 @@
       max-height:55vh;padding:10px 12px}
     #panel h1{font-size:15px}
     #panel label{margin:6px 0 2px}
-    .leaflet-bottom{bottom:auto;top:90px}
+    .leaflet-bottom{bottom:auto;top:132px}
   }
 </style>
 </head>
@@ -141,8 +158,13 @@
 <section id="stepQuest" class="page">
   <h1>Questionário</h1>
   <p class="intro" id="questIntro"></p>
+  <div id="qprog"><div class="qbar"><i id="qbarFill"></i></div><span id="qprogTxt"></span></div>
   <form id="quest" novalidate></form>
-  <button class="wide" id="bEnviar">Enviar respostas e ir para o mapa</button>
+  <div class="row" style="gap:8px;margin-top:12px">
+    <button class="sec" id="bQBack" type="button" style="flex:1">Voltar</button>
+    <button id="bQNext" type="button" style="flex:2">Próximo</button>
+    <button id="bEnviar" type="button" style="flex:2">Enviar respostas e ir para o mapa</button>
+  </div>
   <div id="status"></div>
 </section>
 
@@ -296,14 +318,19 @@ $('bRecuso').onclick = () => show('stepRecusa');
 // ---------- 2. Questionário ----------
 $('questIntro').textContent = QUEST_INTRO;
 const BY_ID = Object.fromEntries(QUESTIONS.filter(q => q.id).map(q => [q.id, q]));
+const PNR = 'Prefiro não responder';
+const hasPNR = q => !q.semPNR;
+const required = q => q.obrigatoria !== false;
 
 function optionsHtml(q, name, type) {
-  let h = (q.opcoes || []).map(o =>
-    `<label class="opt"><input type="${type}" name="${name}" value="${esc(o)}">${esc(o)}</label>`).join('');
+  const opts = (q.opcoes || []).filter(o => o !== PNR);
+  let h = opts.map(o => `<label class="opt"><input type="${type}" name="${name}" value="${esc(o)}">${esc(o)}</label>`).join('');
   if (q.outro) h += `<label class="opt"><input type="${type}" name="${name}" value="__outro">${esc(q.outro)}
       <input type="text" data-outro="${name}" maxlength="200" style="flex:1"></label>`;
+  if (hasPNR(q)) h += `<label class="opt pnr"><input type="${type}" name="${name}" value="${PNR}">${PNR}</label>`;
   return h;
 }
+const pnrBox = name => `<label class="opt pnr"><input type="checkbox" name="${name}_pnr" value="1">${PNR}</label>`;
 function chips(name, cols) {
   return `<div class="gOpts">${cols.map(c => `<label><input type="radio" name="${name}" value="${esc(c)}">${esc(c)}</label>`).join('')}</div>`;
 }
@@ -312,27 +339,54 @@ function renderQuestion(q) {
   const name = 'q_' + q.id;
   let body = '';
   if (q.tipo === 'unica') {
-    body = optionsHtml(q, name, 'radio') + `<button type="button" class="clear" data-clear="${name}">Limpar resposta</button>`;
+    body = optionsHtml(q, name, 'radio');
   } else if (q.tipo === 'multipla') {
     body = optionsHtml(q, name, 'checkbox');
   } else if (q.tipo === 'texto') {
-    body = `<input type="text" name="${name}" maxlength="300">`;
+    body = `<input type="text" name="${name}" maxlength="300">` + (hasPNR(q) ? pnrBox(name) : '');
   } else if (q.tipo === 'textoLongo') {
-    body = `<textarea name="${name}" rows="4" maxlength="2000"></textarea>`;
+    body = `<textarea name="${name}" rows="4" maxlength="2000"></textarea>` + (hasPNR(q) ? pnrBox(name) : '');
   } else if (q.tipo === 'grade') {
     body = `<div class="gLeg">${esc(q.legenda || '')}</div>` +
       q.linhas.map((l, i) => `<div class="gRow"><div class="gTxt">${esc(l)}</div>${chips(name + '_' + (i + 1), q.colunas)}</div>`).join('');
-    if (q.outro) body += `<div class="gRow"><div class="gTxt">${esc(q.outro)}
+    if (q.outro) body += `<div class="gRow"><div class="gTxt">${esc(q.outro)} <small>(opcional)</small>
         <input type="text" name="${name}_outro_txt" maxlength="200" style="margin-top:4px"></div>${chips(name + '_outro', q.colunas)}</div>`;
-    body += `<button type="button" class="clear" data-clear-grade="${name}">Limpar respostas desta pergunta</button>`;
+    if (hasPNR(q)) body += pnrBox(name);
   } else if (q.tipo === 'contato') {
     body = `<input type="text" name="${name}_contato" maxlength="200" placeholder="Telefone/WhatsApp ou e-mail">
-      <input type="text" name="${name}_nome" maxlength="100" placeholder="Como prefere ser chamada (opcional)" style="margin-top:8px">`;
+      <input type="text" name="${name}_nome" maxlength="100" placeholder="Como prefere ser chamada (opcional)" style="margin-top:8px">` + (hasPNR(q) ? pnrBox(name) : '');
   }
-  return `<fieldset id="f_${q.id}"><legend>${esc(q.texto)}</legend>${q.ajuda ? `<p class="help">${esc(q.ajuda)}</p>` : ''}${body}</fieldset>`;
+  return `<fieldset id="f_${q.id}"><legend>${esc(q.texto)}${required(q) ? ' <span class="req">*</span>' : ''}</legend>${q.ajuda ? `<p class="help">${esc(q.ajuda)}</p>` : ''}${body}
+    <div class="errMsg">Responda esta pergunta ou marque “${PNR}”.</div></fieldset>`;
 }
-$('quest').innerHTML = QUESTIONS.map(renderQuestion).join('');
+
+// divide em telas: cada "secao" (ou pergunta com novaPagina) começa uma tela nova
+const PAGES = [];
+for (const q of QUESTIONS) {
+  const brk = (q.tipo === 'secao' && !q.mesmaPagina) || q.novaPagina;
+  if (!PAGES.length || (brk && PAGES[PAGES.length - 1].length)) PAGES.push([]);
+  PAGES[PAGES.length - 1].push(q);
+}
+$('quest').innerHTML = PAGES.map((pg, i) => `<div class="qpage" data-p="${i}">${pg.map(renderQuestion).join('')}</div>`).join('');
 const F = $('quest');
+
+// C11 (grade) em cartões: uma condição por vez
+F.querySelectorAll('fieldset').forEach(fs => {
+  const rows = fs.querySelectorAll('.gRow'); if (!rows.length) return;
+  fs.classList.add('gcards');
+  const nav = document.createElement('div'); nav.className = 'gNav';
+  nav.innerHTML = '<button type="button" data-g="-1">◀ Anterior</button><span></span><button type="button" data-g="1">Próxima ▶</button>';
+  rows[rows.length - 1].after(nav);
+  let k = 0;
+  const go = i => { k = Math.max(0, Math.min(rows.length - 1, i)); rows.forEach((r, j) => r.classList.toggle('on', j === k));
+                    nav.querySelector('span').textContent = `${k + 1} de ${rows.length}`; };
+  fs._go = go;
+  nav.addEventListener('click', e => { const d = +e.target.dataset.g; if (d) go(k + d); });
+  rows.forEach((r, j) => r.addEventListener('change', e => {
+    if (e.target.type === 'radio' && j < rows.length - 1) setTimeout(() => go(j + 1), 280);   // passa sozinha para a próxima
+  }));
+  go(0);
+});
 
 // Valor bruto de uma pergunta de opção única (para as condicionais)
 const radioVal = id => { const x = F.querySelector(`input[name="q_${id}"]:checked`); return x ? x.value : ''; };
@@ -344,18 +398,53 @@ function visible(q) {
 function refresh() {
   for (const q of QUESTIONS) if (q.id) $('f_' + q.id).style.display = visible(q) ? '' : 'none';
 }
-F.addEventListener('change', refresh);
+F.addEventListener('change', e => {
+  const t = e.target;
+  // "Prefiro não responder" exclui as outras opções (e vice-versa) nas perguntas de marcar várias
+  if (t.type === 'checkbox' && t.name && t.name.startsWith('q_') && !t.name.endsWith('_pnr')) {
+    const all = F.querySelectorAll(`input[name="${t.name}"]`);
+    if (t.value === PNR && t.checked) all.forEach(x => { if (x !== t) x.checked = false; });
+    else if (t.checked) all.forEach(x => { if (x.value === PNR) x.checked = false; });
+  }
+  const fs = t.closest('fieldset'); if (fs) fs.classList.remove('err');
+  refresh();
+});
 F.addEventListener('input', e => {
   const n = e.target.dataset && e.target.dataset.outro;
-  if (n && e.target.value) { const r = F.querySelector(`input[name="${n}"][value="__outro"]`); if (r) r.checked = true; }
-});
-F.addEventListener('click', e => {
-  const n = e.target.dataset.clear, g = e.target.dataset.clearGrade;
-  if (n) F.querySelectorAll(`input[name="${n}"]`).forEach(x => x.checked = false);
-  if (g) F.querySelectorAll(`input[name^="${g}_"]`).forEach(x => { if (x.type === 'radio') x.checked = false; else x.value = ''; });
-  if (n || g) refresh();
+  if (n && e.target.value) {
+    const r = F.querySelector(`input[name="${n}"][value="__outro"]`);
+    if (r) { r.checked = true; if (r.type === 'checkbox') F.querySelectorAll(`input[name="${n}"]`).forEach(x => { if (x.value === PNR) x.checked = false; }); }
+  }
+  const fs = e.target.closest('fieldset'); if (fs) fs.classList.remove('err');
 });
 refresh();
+
+// a pergunta está respondida? (vale só para as visíveis)
+function answered(q) {
+  const name = 'q_' + q.id;
+  const pnr = F.elements[name + '_pnr'] && F.elements[name + '_pnr'].checked;
+  const outroOk = () => !F.querySelector(`input[name="${name}"][value="__outro"]:checked`) ||
+                        !!(F.querySelector(`[data-outro="${name}"]`).value || '').trim();
+  if (q.tipo === 'unica') return !!radioVal(q.id) && outroOk();
+  if (q.tipo === 'multipla') return !!F.querySelector(`input[name="${name}"]:checked`) && outroOk();
+  if (q.tipo === 'texto' || q.tipo === 'textoLongo') return pnr || !!(F.elements[name].value || '').trim();
+  if (q.tipo === 'contato') return pnr || !!F.elements[name + '_contato'].value.trim();
+  if (q.tipo === 'grade') return pnr || q.linhas.every((_, i) => !!radioVal(`${q.id}_${i + 1}`));
+  return true;
+}
+function missingIn(qs) { return qs.filter(q => q.id && required(q) && visible(q) && !answered(q)); }
+function flag(missing) {
+  F.querySelectorAll('fieldset.err').forEach(x => x.classList.remove('err'));
+  missing.forEach(q => $('f_' + q.id).classList.add('err'));
+  if (missing.length) {
+    const q = missing[0], fs = $('f_' + q.id);
+    if (q.tipo === 'grade' && fs._go) {     // leva ao primeiro cartão sem resposta
+      const i = q.linhas.findIndex((_, j) => !radioVal(`${q.id}_${j + 1}`)); if (i >= 0) fs._go(i);
+    }
+    fs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('status').textContent = missing.length === 1 ? 'Falta 1 pergunta (marcada em vermelho).' : `Faltam ${missing.length} perguntas (marcadas em vermelho).`;
+  }
+}
 
 function collect() {
   const answers = {}; let contato = null;
@@ -364,17 +453,18 @@ function collect() {
   for (const q of QUESTIONS) {
     if (!q.id) continue;
     const name = 'q_' + q.id, show = visible(q);
+    const pnr = show && F.elements[name + '_pnr'] && F.elements[name + '_pnr'].checked;
     if (q.tipo === 'grade') {
-      q.linhas.forEach((_, i) => { answers[`${q.id}_${i + 1}`] = show ? radioVal(`${q.id}_${i + 1}`) : ''; });
+      q.linhas.forEach((_, i) => { answers[`${q.id}_${i + 1}`] = !show ? '' : pnr ? PNR : radioVal(`${q.id}_${i + 1}`); });
       if (q.outro) {
-        answers[`${q.id}_outro`] = show ? radioVal(`${q.id}_outro`) : '';
-        answers[`${q.id}_outro_qual`] = show ? F.elements[`${name}_outro_txt`].value.trim() : '';
+        answers[`${q.id}_outro`] = show && !pnr ? radioVal(`${q.id}_outro`) : '';
+        answers[`${q.id}_outro_qual`] = show && !pnr ? F.elements[`${name}_outro_txt`].value.trim() : '';
       }
       continue;
     }
     if (q.tipo === 'contato') {
       const c = F.elements[`${name}_contato`].value.trim(), nm = F.elements[`${name}_nome`].value.trim();
-      if (show && c) contato = { contato: c, nome: nm };
+      if (show && !pnr && c) contato = { contato: c, nome: nm };
       continue;   // o contato NUNCA vai junto das respostas
     }
     let v = '';
@@ -386,7 +476,7 @@ function collect() {
         v = radioVal(q.id);
         if (v === '__outro') v = outroLbl(q) + outroTxt(name);
       } else {
-        v = (F.elements[name].value || '').trim();
+        v = pnr ? PNR : (F.elements[name].value || '').trim();
       }
     }
     answers[q.id] = v;
@@ -394,12 +484,72 @@ function collect() {
   return { answers, contato };
 }
 
+let qPage = 0;
+function showPage(i) {
+  qPage = i;
+  F.querySelectorAll('.qpage').forEach(d => d.classList.toggle('on', +d.dataset.p === i));
+  $('questIntro').style.display = i === 0 ? '' : 'none';
+  $('qbarFill').style.width = Math.round(100 * (i + 1) / PAGES.length) + '%';
+  $('qprogTxt').textContent = `Parte ${i + 1} de ${PAGES.length}`;
+  $('bQBack').style.visibility = i ? 'visible' : 'hidden';
+  const last = i === PAGES.length - 1;
+  $('bQNext').style.display = last ? 'none' : ''; $('bEnviar').style.display = last ? '' : 'none';
+  $('status').textContent = '';
+  window.scrollTo(0, 0);
+}
+
+// salva o que já foi respondido a cada tela (completo: false até o envio final)
+async function savePartial() {
+  if (!auth.currentUser) return;
+  try { await setDoc(doc(db, 'respostas', auth.currentUser.uid), { consent: true, answers: collect().answers, completo: false, ts: serverTimestamp() }); }
+  catch (err) { console.error(err); }
+}
+$('bQNext').onclick = () => {
+  const miss = missingIn(PAGES[qPage]);
+  if (miss.length) { flag(miss); return; }
+  savePartial(); showPage(Math.min(qPage + 1, PAGES.length - 1));
+};
+$('bQBack').onclick = () => showPage(Math.max(qPage - 1, 0));
+showPage(0);
+
+// preenche o formulário com respostas já salvas (quando a pessoa volta no mesmo aparelho)
+function prefill(answers) {
+  const outroLbl = q => q.outro.replace(/,?\s*qual\?\s*$/i, '') + ': ';
+  const check = (name, v) => { const x = F.querySelector(`input[name="${name}"][value="${CSS.escape(v)}"]`); if (x) { x.checked = true; return true; } return false; };
+  for (const q of QUESTIONS) {
+    if (!q.id) continue;
+    const name = 'q_' + q.id, a = answers[q.id];
+    if (q.tipo === 'grade') {
+      if (answers[`${q.id}_1`] === PNR && F.elements[name + '_pnr']) { F.elements[name + '_pnr'].checked = true; continue; }
+      q.linhas.forEach((_, i) => { const v = answers[`${q.id}_${i + 1}`]; if (v) check(`${name}_${i + 1}`, v); });
+      if (answers[`${q.id}_outro`]) check(`${name}_outro`, answers[`${q.id}_outro`]);
+      if (answers[`${q.id}_outro_qual`]) F.elements[`${name}_outro_txt`].value = answers[`${q.id}_outro_qual`];
+      continue;
+    }
+    if (a == null || a === '' || q.tipo === 'contato') continue;
+    if ((q.tipo === 'texto' || q.tipo === 'textoLongo') && a === PNR && F.elements[name + '_pnr']) { F.elements[name + '_pnr'].checked = true; continue; }
+    for (const v of (Array.isArray(a) ? a : [a])) {
+      if (q.tipo === 'unica' || q.tipo === 'multipla') {
+        if (!check(name, String(v)) && q.outro && String(v).startsWith(outroLbl(q))) {
+          check(name, '__outro'); F.querySelector(`[data-outro="${name}"]`).value = String(v).slice(outroLbl(q).length);
+        }
+      } else if (F.elements[name]) F.elements[name].value = v;
+    }
+  }
+  refresh();
+}
+
 $('bEnviar').onclick = async () => {
+  // confere todas as telas; se faltar algo, volta para a primeira tela com pendência
+  for (let i = 0; i < PAGES.length; i++) {
+    const miss = missingIn(PAGES[i]);
+    if (miss.length) { if (i !== qPage) showPage(i); setTimeout(() => flag(miss), 50); return; }
+  }
   const { answers, contato } = collect();
   if (!auth.currentUser) { $('status').textContent = 'Conectando… tente de novo em alguns segundos.'; return; }
   $('bEnviar').disabled = true; $('status').textContent = 'Enviando…';
   try {
-    await setDoc(doc(db, 'respostas', auth.currentUser.uid), { consent: true, answers, ts: serverTimestamp() });
+    await setDoc(doc(db, 'respostas', auth.currentUser.uid), { consent: true, answers, completo: true, ts: serverTimestamp() });
   } catch (err) {
     console.error(err); $('status').textContent = 'Erro ao enviar: ' + err.code + '. Tente novamente.';
     $('bEnviar').disabled = false; return;
@@ -409,7 +559,7 @@ $('bEnviar').onclick = async () => {
     try {
       await addDoc(collection(db, 'contatos'), {
         contato: contato.contato, nome: contato.nome,
-        entrevista: Array.isArray(answers.d2) && answers.d2.length > 0,
+        entrevista: Array.isArray(answers.d2) && answers.d2.some(v => v !== PNR),
         sintese: answers.d5 || ''
       });
     } catch (err) { console.error(err); }
@@ -423,6 +573,21 @@ $('emailP').textContent = EMAIL_PESQUISADORA;
 $('bAbrirMapa').onclick = () => show('stepTutorial');
 
 const TUT_DEMO = {"linha":[[[-48.23035,-18.9372],[-48.22988,-18.9374],[-48.23099,-18.93702],[-48.22889,-18.93763],[-48.23574,-18.93258],[-48.23889,-18.93087],[-48.2415,-18.92984],[-48.24764,-18.92841],[-48.25996,-18.92601],[-48.26107,-18.92531],[-48.26177,-18.92456],[-48.26243,-18.92323],[-48.26259,-18.92163],[-48.26234,-18.92056],[-48.26118,-18.91869],[-48.25924,-18.91608],[-48.2589,-18.91586],[-48.25868,-18.9156],[-48.25867,-18.91395],[-48.25892,-18.91288],[-48.25948,-18.91214],[-48.26031,-18.91171],[-48.26348,-18.91116],[-48.26442,-18.91131],[-48.26569,-18.91217],[-48.26768,-18.91393],[-48.27032,-18.91594],[-48.27331,-18.91635],[-48.27429,-18.91612],[-48.27456,-18.91518],[-48.27588,-18.91338],[-48.2756,-18.91433]]],"paradas":[[-48.23469,-18.933261],[-48.234823,-18.933174],[-48.23978,-18.930492],[-48.239864,-18.930457],[-48.244124,-18.929122],[-48.244351,-18.92906],[-48.249509,-18.928068],[-48.249618,-18.928048],[-48.252888,-18.927449],[-48.25315,-18.927401],[-48.258427,-18.926435],[-48.258606,-18.926402],[-48.262571,-18.922493],[-48.262572,-18.92247],[-48.260582,-18.917911],[-48.260509,-18.917816],[-48.258654,-18.914646],[-48.258659,-18.914433],[-48.260086,-18.911803],[-48.260173,-18.911767],[-48.265412,-18.911952],[-48.265436,-18.91197],[-48.267867,-18.914086],[-48.271805,-18.916208],[-48.271811,-18.916208]],"embarque":[-48.258427,-18.926435],"descida":[-48.260582,-18.917911],"trecho":[[-48.258427,-18.926435],[-48.25911,-18.92631],[-48.25996,-18.92601],[-48.26047,-18.92573],[-48.26107,-18.92531],[-48.2615,-18.9249],[-48.26177,-18.92456],[-48.26227,-18.92369],[-48.26243,-18.92323],[-48.26257,-18.92255],[-48.26259,-18.92163],[-48.26251,-18.92113],[-48.26234,-18.92056],[-48.26196,-18.91978],[-48.26118,-18.91869],[-48.260582,-18.917911]],"desc":"Terminal Santa Luzia ↔ Terminal Central"};
+
+
+// Camadas de fundo: mapa de ruas (OpenStreetMap) e imagem de satélite (Esri World Imagery, uso livre com atribuição)
+function baseLayers(m, pos) {
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+    attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+  const sat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18,
+      attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics' }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
+  ]);
+  osm.addTo(m);
+  L.control.layers({ 'Mapa': osm, 'Satélite': sat }, null, { position: pos || 'topleft', collapsed: false }).addTo(m);
+}
 
 // ---------- 2c. Tutorial ----------
 const TUT = [
@@ -451,8 +616,7 @@ function initTutorial() {
   tStep = 0;
   if (!tmap) {
     tmap = L.map('tmap', { zoomControl: false, attributionControl: true });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(tmap);
+    baseLayers(tmap, 'topright');
     tLayer = L.layerGroup().addTo(tmap);
   }
   setTimeout(() => { tmap.invalidateSize(); drawTut(); }, 60);
@@ -537,10 +701,7 @@ function initMap() {
   if (mapReady) { setTimeout(() => map.invalidateSize(), 50); return; }
   mapReady = true;
   map = L.map('map').setView(MAP_CENTER, MAP_ZOOM);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  baseLayers(map, 'topleft');
   linesLayer = L.layerGroup().addTo(map);
   stopsLayer = L.layerGroup();
   selStopsLayer = L.layerGroup().addTo(map);
@@ -857,7 +1018,9 @@ $('bVoltar').onclick = e => { e.preventDefault(); show('stepMapa'); };
 signInAnonymously(auth).then(async () => {
   // Quem já respondeu o questionário (mesmo aparelho/navegador) vai para a tela do mapa
   const r = await getDoc(doc(db, 'respostas', auth.currentUser.uid));
-  show(r.exists() ? 'stepConfirm' : 'stepTermo');
+  if (r.exists() && r.data().completo === false) {      // começou e não terminou: continua de onde parou
+    prefill(r.data().answers || {}); show('stepQuest'); showPage(0);
+  } else show(r.exists() ? 'stepConfirm' : 'stepTermo');
 }).catch(err => {
   console.error(err);
   show('stepTermo');
