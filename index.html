@@ -70,7 +70,7 @@
   #stepMapa{position:fixed;inset:0;display:none}
   #stepMapa.on{display:block}
   #map{position:absolute;inset:0}
-  #panel{position:absolute;z-index:1000;top:10px;right:10px;width:290px;max-width:calc(100% - 20px);
+  #panel{position:absolute;z-index:1000;top:10px;right:10px;width:330px;max-width:calc(100% - 20px);
     background:#fff;border-radius:10px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);font-size:14px;
     max-height:calc(100% - 40px);overflow:auto;box-sizing:border-box}
   #panel h1{font-size:16px;margin:0 0 8px}
@@ -115,6 +115,7 @@
   .tstep{font-size:12px;color:#666}
   .tnote{font-size:11px;color:#888;margin-top:6px!important}
   .mock{border:1px dashed #bbb;border-radius:8px;padding:8px;margin-top:6px;font-size:14px;background:#fafafa}
+  .mphotos{display:flex;gap:8px}.mphotos div{flex:1;max-width:130px}.mphotos i{display:flex;align-items:center;justify-content:center;height:52px;border-radius:6px;font-style:normal;font-size:20px;background:linear-gradient(#9cc3e6 0 45%,#c9c2b4 45% 62%,#6b6b70 62%)}.mphotos small{font-size:11px;color:#555}
   .mock .mrow{display:flex;gap:6px;align-items:center;padding:3px 0}
   .mock .msearch{border:1px solid #bbb;border-radius:6px;padding:5px 7px;background:#fff;color:#333}
   .mock .mbtn{display:inline-block;background:#2d6a4f;color:#fff;border-radius:6px;padding:6px 10px;margin:3px 4px 0 0;font-size:13px}
@@ -122,6 +123,8 @@
   .mock .mbtn.blue{background:#1d4e89}
   .hand{font-size:30px;line-height:30px;animation:tap 1.1s ease-in-out infinite}
   @keyframes tap{0%,100%{transform:translate(0,0)}50%{transform:translate(0,8px)}}
+  @media (min-width:601px){#map .leaflet-top.leaflet-right{right:350px}}
+  @media (min-width:601px){.l2btns{flex-wrap:wrap}.l2btns #bL2Next{flex:1 1 100%;padding:12px;font-size:16px}}   /* computador: Continuar grande, numa linha só dele */   /* Mapa | Satélite ao lado do painel, sem ficar por baixo dele */
   @media (min-width:700px){#stepTutorial.on{flex-direction:row}#tcard{width:380px;max-height:none;border-radius:0}}
 
   .term-lbl{background:#fff;border:1px solid #333;font-size:11px;font-weight:600;padding:1px 4px}
@@ -135,8 +138,7 @@
       max-height:55vh;padding:10px 12px}
     #panel h1{font-size:15px}
     #panel label{margin:6px 0 2px}
-    .leaflet-bottom{bottom:auto;top:132px}
-    #map .leaflet-control-attribution,#tmap .leaflet-control-attribution{font-size:9px;max-width:55vw;line-height:1.3}
+    #map .leaflet-control-attribution,#tmap .leaflet-control-attribution{font-size:9px;line-height:1.3;padding:0 4px}
   }
   #stopPhotos{display:flex;gap:8px;margin:6px 0}
   #stopPhotos:empty{display:none}
@@ -592,6 +594,18 @@ const TUT_DEMO = {"linha":[[[-48.23035,-18.9372],[-48.22988,-18.9374],[-48.23099
 
 
 // Camadas de fundo: mapa de ruas (OpenStreetMap) e imagem de satélite (Esri World Imagery, uso livre com atribuição)
+const DESKTOP = matchMedia('(min-width:601px)').matches;   // tela de computador
+function placeControls(m) {      // créditos do mapa: pequenos, no canto de baixo à direita
+  m.attributionControl.setPosition('bottomright');
+  m.attributionControl.setPrefix(false);
+}
+// no celular o painel cobre a parte de baixo do mapa: os créditos ficam logo acima dele
+function creditsAbovePanel() {
+  const fix = () => { const c = document.querySelector('#map .leaflet-bottom.leaflet-right');
+    if (c) c.style.bottom = DESKTOP ? '' : ($('panel').offsetHeight + 'px'); };
+  if (window.ResizeObserver) new ResizeObserver(fix).observe($('panel'));
+  addEventListener('resize', fix); fix();
+}
 function baseLayers(m, pos) {
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
     attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
@@ -615,8 +629,10 @@ const TUT = [
     x: 'Escolha a linha da viagem e toque sobre ela, perto do ponto onde você sobe no ônibus. O toque "gruda" na parada mais próxima (as bolinhas). Use os botões + e − (ou dois dedos) para aproximar ou afastar o mapa, e o botão "Mapa | Satélite" para trocar entre o mapa de ruas e a imagem de satélite.',
     m: () => `<div class="mock"><span class="mbtn sec">+</span><span class="mbtn sec">−</span>&nbsp;&nbsp;<span class="mbtn sec">◉ Mapa</span><span class="mbtn sec">○ Satélite</span></div>` },
   { t: 'Toque onde você desce',
-    x: 'Agora toque no ponto onde você desce. O trecho entre o embarque e a descida fica destacado. Errou? Use "Desfazer" ou "Recomeçar".',
-    m: () => `<div class="mock"><span class="mbtn sec">Desfazer</span><span class="mbtn sec">Recomeçar</span><span class="mbtn">Continuar</span></div>` },
+    x: 'Agora toque no ponto onde você desce. O trecho entre o embarque e a descida fica destacado. Errou? Use "Desfazer" ou "Recomeçar".' +
+       (MAPILLARY_TOKEN ? ' Se houver foto da rua desses pontos, ela aparece embaixo (fotos do Mapillary): toque na foto para ver maior.' : ''),
+    m: () => (MAPILLARY_TOKEN ? `<div class="mock mphotos"><div><i>📷</i><small>Embarque</small></div><div><i>📷</i><small>Descida</small></div></div>` : '') +
+       `<div class="mock"><span class="mbtn sec">Desfazer</span><span class="mbtn sec">Recomeçar</span><span class="mbtn">Continuar</span></div>` },
   { t: 'Conte como você se sente nesse trecho',
     x: 'Responda o que você sente, se costuma estar distraída ou atenta e, se quiser, escreva um comentário. Depois toque em "Salvar trecho".',
     m: () => `<div class="mock"><div class="mrow"><input type="radio" checked disabled> Alerta ou atenção</div>
@@ -632,8 +648,8 @@ function initTutorial() {
   tStep = 0;
   if (!tmap) {
     tmap = L.map('tmap', { zoomControl: true, attributionControl: true });
-    baseLayers(tmap, 'topleft');   // igual ao mapa de verdade: + e − e Mapa | Satélite à esquerda
-    tmap.attributionControl.setPosition('topleft'); tmap.attributionControl.setPrefix('Leaflet');
+    baseLayers(tmap, DESKTOP ? 'topright' : 'topleft');   // igual ao mapa de verdade
+    placeControls(tmap);
     tLayer = L.layerGroup().addTo(tmap);
   }
   setTimeout(() => { tmap.invalidateSize(); drawTut(); }, 60);
@@ -683,7 +699,7 @@ function stopSize() {
   const z = map ? map.getZoom() : 13;
   return z <= 13 ? { radius: 2.5, weight: 1 } : z === 14 ? { radius: 3.5, weight: 1.5 } : { radius: 5, weight: 2 };
 }
-const SNAP_M = 80;               // distância máxima para o toque grudar na parada
+const SNAP_MAX = 600;            // distância máxima para o toque grudar na parada
 const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
 const LINE_STYLE = { color: '#555', weight: 3, opacity: .55 };
 const CHOSEN_STYLE = { color: '#1d4e89', weight: 5, opacity: .85 };
@@ -723,8 +739,8 @@ function initMap() {
   if (mapReady) { setTimeout(() => map.invalidateSize(), 50); return; }
   mapReady = true;
   map = L.map('map').setView(MAP_CENTER, MAP_ZOOM);
-  baseLayers(map, 'topleft');
-  map.attributionControl.setPosition('topleft'); map.attributionControl.setPrefix('Leaflet');
+  baseLayers(map, DESKTOP ? 'topright' : 'topleft');   // no computador: zoom à esquerda, Mapa | Satélite à direita
+  placeControls(map); creditsAbovePanel();
   linesLayer = L.layerGroup().addTo(map);
   stopsLayer = L.layerGroup();
   selStopsLayer = L.layerGroup().addTo(map);
@@ -792,10 +808,9 @@ function meters(a, b) {
 function nearestStop(ref, ll) {
   let best = null;
   for (const s of STOPS[ref] || []) { const d = meters(ll, s.ll); if (!best || d < best.d) best = { d, s }; }
-  // alcance acompanha o zoom: ~30 pixels na tela, entre 80 m e 300 m
-  const mpp = 156543.03 * Math.cos(ll.lat * Math.PI / 180) / Math.pow(2, map.getZoom());
-  const lim = Math.min(300, Math.max(SNAP_M, 30 * mpp));
-  return best && best.d <= lim ? best.s : null;
+  // ninguém sobe ou desce do ônibus fora da parada: o toque vai sempre para a parada mais próxima
+  // da linha (até 600 m, para não pular para longe em trechos sem parada cadastrada)
+  return best && best.d <= SNAP_MAX ? best.s : null;
 }
 
 // Registros já feitos por esta participante (se voltar ao mapa)
@@ -1024,8 +1039,9 @@ function drawDraft() {
   } else if (segCoords) {
     L.polyline(segCoords, { color: '#111', weight: 9, opacity: .8 }).addTo(draft);
   }
-  const pts = segFree ? taps : (segCoords ? [segCoords[0], segCoords[segCoords.length - 1]]
-                                          : taps.map(t => nearest(t, REFS[segRef].parts).pt));
+  // quando o toque grudou numa parada, o marcador fica em cima da bolinha da parada
+  const pts = segFree ? taps : (segCoords ? [tapStops[0] ? taps[0] : segCoords[0], tapStops[1] ? taps[1] : segCoords[segCoords.length - 1]]
+                                          : taps.map((t, i) => tapStops[i] ? t : nearest(t, REFS[segRef].parts).pt));
   pts.forEach((p, i) => {
     const first = i === 0, last = i === pts.length - 1 && pts.length > 1;
     if (!segFree || first || last)
