@@ -73,7 +73,7 @@ export const CONSENT_RESPOSTA = "Afirmo que aceito participar do projeto citado 
 // ---------------------------------------------------------------
 // QUESTIONÁRIO
 // Texto mostrado no topo do questionário
-export const QUEST_INTRO = "Obrigada por aceitar participar. As próximas perguntas tratam do seu perfil e dos seus hábitos de deslocamento de ônibus. Todas as perguntas têm a opção ‘Prefiro não responder’, e você pode parar a qualquer momento. Não existem respostas certas ou erradas. Suas respostas são identificadas apenas por um código, e não pelo seu nome.";
+export const QUEST_INTRO = "Obrigada por aceitar participar. As próximas perguntas tratam do seu perfil e dos seus hábitos de deslocamento de ônibus. Todas as perguntas têm a opção ‘Prefiro não responder’, e você pode parar a qualquer momento. Não existem respostas certas ou erradas. Suas respostas são anônimas.";
 
 // Tipos: "secao" (título/texto, não é pergunta), "unica", "multipla", "texto", "textoLongo",
 //        "grade" (várias linhas com a mesma escala), "contato" (guardado SEPARADO das respostas)
@@ -140,7 +140,7 @@ export const QUESTIONS = [
              "Escolho roupas pensando em evitar assédio", "Evito pontos isolados ou pouco iluminados",
              "Uso aplicativo ou táxi em certos horários ou trajetos", "Levo celular ou outro meio de pedir ajuda",
              "Não adoto estratégias específicas", PNR], outro: "Outra, qual?" },
-  { id: "c11", tipo: "grade",
+  { id: "c11", tipo: "grade", novaPagina: true,
     texto: "Quanto cada condição abaixo influencia a sua sensação de insegurança ao usar o ônibus?",
     colunas: ["1", "2", "3", "4", "5", "Não sei ou não se aplica"],
     legenda: "1 = Não influencia · 2 = Pouco · 3 = Moderadamente · 4 = Muito · 5 = Muitíssimo",
