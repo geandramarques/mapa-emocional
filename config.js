@@ -158,7 +158,7 @@ export const QUESTIONS = [
       "Comportamento de outros passageiros ou de pessoas no local",
       "Trânsito intenso ou veículos em alta velocidade na travessia",
       "Presença de animais soltos"
-    ], outro: "Outra, qual?" },
+    ] },
   { id: "c12", tipo: "textoLongo", texto: "Quais condições ou situações fazem você se sentir mais confortável ou tranquila ao usar o ônibus?" },
 
   { id: "c_bloco", tipo: "unica", novaPagina: true, semPNR: true,
