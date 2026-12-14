@@ -596,8 +596,8 @@ const TUT = [
     m: () => `<div class="mock"><div class="msearch">T131</div>
       <div class="mrow"><input type="checkbox" checked disabled> <b>T131</b> <small>${esc(TUT_DEMO.desc)}</small></div></div>` },
   { t: 'Toque onde você embarca',
-    x: 'Escolha a linha da viagem e toque sobre ela, perto do ponto onde você sobe no ônibus. O toque "gruda" na parada mais próxima (as bolinhas).',
-    m: () => '' },
+    x: 'Escolha a linha da viagem e toque sobre ela, perto do ponto onde você sobe no ônibus. O toque "gruda" na parada mais próxima (as bolinhas). Para se localizar melhor, use o botão "Mapa | Satélite", no alto do mapa, e alterne entre o mapa de ruas e a imagem de satélite.',
+    m: () => `<div class="mock"><span class="mbtn sec">◉ Mapa</span><span class="mbtn sec">○ Satélite</span></div>` },
   { t: 'Toque onde você desce',
     x: 'Agora toque no ponto onde você desce. O trecho entre o embarque e a descida fica destacado. Errou? Use "Desfazer" ou "Recomeçar".',
     m: () => `<div class="mock"><span class="mbtn sec">Desfazer</span><span class="mbtn sec">Recomeçar</span><span class="mbtn">Continuar</span></div>` },
