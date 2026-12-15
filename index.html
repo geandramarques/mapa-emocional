@@ -747,6 +747,7 @@ let map, mapReady = false, linesLayer, draft, saved;
 const REFS = {};                 // linhas do mapa, agrupadas pelo número (ida + volta)
 let chosen = new Set();          // L1: linhas marcadas no mapa/lista
 let others = [];                 // L1: linhas digitadas
+let autoFree = false;            // traçado livre que começou por falha no desenho da linha
 let segRef = null, segFree = false, taps = [], tapStops = [], segCoords = null;
 const STOPS = {};                // paradas por linha: ref -> [{id, ll}]
 let stopsLayer, selStopsLayer;
@@ -968,7 +969,7 @@ function startSegment(pref) {
 }
 function chooseSegLine() {
   const v = $('segLine').value;
-  segFree = v.startsWith('t:'); segRef = v.slice(2);
+  segFree = v.startsWith('t:'); segRef = v.slice(2); autoFree = false;
   $('pTitle').textContent = 'Marque o trecho · ' + (segRef ? 'linha ' + segRef : 'outra linha');   // visível mesmo com o painel minimizado
   showSaved(curKey());
   showLineStops(segFree ? null : segRef);
@@ -1104,7 +1105,12 @@ function pickLines(latlng) {
 function onTap(latlng, forced) {
   if ($('sL1').classList.contains('on')) return;
   if (!$('sL2').classList.contains('on')) return;
-  if (segFree) { taps.push(latlng); drawDraft(); hint(); return; }
+  if (segFree) {
+    // depois de uma falha da linha, embarque e descida já estão marcados: as curvas entram entre os dois
+    if (autoFree && taps.length >= 2) taps.splice(taps.length - 1, 0, latlng); else taps.push(latlng);
+    drawDraft(); if (autoFree) msg('Curva acrescentada. Toque em outras curvas, se quiser, ou em Continuar.'); else hint();
+    return;
+  }
   if (!REFS[segRef]) return;
   // gruda na parada mais próxima da linha escolhida, se houver uma perto
   const st = forced || nearestStop(segRef, latlng);
@@ -1114,7 +1120,15 @@ function onTap(latlng, forced) {
   taps.push(latlng); tapStops.push(st ? st.id : '');
   if (taps.length === 2) {
     buildSub();
-    if (!segCoords) { taps = [taps[0]]; tapStops = [tapStops[0]]; msg('Não consegui ligar esses dois pontos pela linha. Toque de novo onde DESCE.'); drawDraft(); return; }
+    if (!segCoords) {
+      // o desenho desta linha tem uma falha aqui: passa direto para o traçado livre, na mesma tela,
+      // mantendo o embarque e a descida já tocados (o trecho continua salvo nesta linha)
+      segFree = true; autoFree = true;
+      $('pTitle').textContent = 'Marque o trecho · linha ' + segRef + ' (traçado livre)';
+      drawDraft(); hint();
+      msg('O desenho desta linha tem uma falha aqui. Toque nas curvas do caminho, se quiser, e depois em Continuar.');
+      return;
+    }
   }
   drawDraft(); hint();
 }
@@ -1167,8 +1181,8 @@ $('bSaveSeg').onclick = async () => {
     feelingOther: fe && fe.value === 'outra' ? $('feelOther').value.trim() : '',
     attention: at ? at.value : '',
     periodo: pe.value,
-    stopFrom: segFree ? '' : (tapStops[0] || ''),
-    stopTo: segFree ? '' : (tapStops[1] || ''),
+    stopFrom: segFree && !autoFree ? '' : (tapStops[0] || ''),   // na falha da linha, as paradas tocadas continuam valendo
+    stopTo: segFree && !autoFree ? '' : (tapStops[1] || ''),
     comment: $('segComment').value.trim(),
     ts: serverTimestamp(),
     authorUid: auth.currentUser.uid
@@ -1184,9 +1198,9 @@ $('bSaveSeg').onclick = async () => {
   } catch (err) { console.error(err); $('msg3').textContent = 'Erro ao salvar: ' + err.code + '. Tente de novo.'; }
   $('bSaveSeg').disabled = false;
 };
-$('bAnother').onclick = e => { e.preventDefault(); lastSeg = null; startSegment((segFree ? 't:' : 'm:') + segRef); };
+$('bAnother').onclick = e => { e.preventDefault(); lastSeg = null; startSegment(curKey()); };
 function renderNextLines() {       // depois de salvar: botões com as linhas indicadas, as que faltam primeiro
-  const atual = segRef === null ? '' : (segFree ? 't:' : 'm:') + segRef;
+  const atual = curKey() || '';
   $('bAnother').style.display = segRef === null ? 'none' : '';
   const todas = [...chosen].map(r => ['m:' + r, r]).concat(others.map(o => ['t:' + o, o]))
     .filter(([k]) => k !== atual && !doneLines.has(k));     // só as linhas que ainda faltam
@@ -1219,8 +1233,8 @@ function showSaved(key) {
   if (!savedPolys || !saved) return;
   savedPolys.forEach(({ key: k, pl }) => { if (!key || k === key) pl.addTo(saved); else saved.removeLayer(pl); });
 }
-function curKey() { return segRef === null ? null : (segFree ? 't:' : 'm:') + segRef; }
-const segKey = f => (f.type === 'line' ? 't:' : 'm:') + (f.lineRef || '');
+function curKey() { return segRef === null ? null : (segFree && !REFS[segRef] ? 't:' : 'm:') + segRef; }
+const segKey = f => (f.type === 'line' && !REFS[f.lineRef] ? 't:' : 'm:') + (f.lineRef || '');
 function draw(f) {
   if (!f.coords || !f.coords.length) return;
   doneLines.add(segKey(f));

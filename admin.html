@@ -92,8 +92,9 @@ onAuthStateChanged(auth, async user => {
 });
 
 // Linhas de ônibus e terminais (referência)
+const MAP_REFS = new Set();     // códigos das linhas que estão no mapa
 const linesReady = Promise.all([
-  fetch('linhas.geojson').then(r => r.json()).then(gj => gj.features.forEach(f =>
+  fetch('linhas.geojson').then(r => r.json()).then(gj => gj.features.forEach(f => MAP_REFS.add(f.properties.ref) &&
     f.geometry.coordinates.forEach(pt => L.polyline(pt.map(([lng, lat]) => [lat, lng]),
       { color: '#555', weight: 2, opacity: .3 }).addTo(map)))),
   fetch('terminais.geojson').then(r => r.json()).then(gj => gj.features.forEach(f =>
@@ -196,7 +197,12 @@ function grupos(recs) {
   return info;
 }
 $('bExport').onclick = () => {
-  const tipo = { segment: 'trecho_sobre_linha', line: 'trecho_livre' };
+  // tipo do trecho: sobre a linha do mapa, ou traçado à mão (e por quê)
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const tipoDe = r => r.type === 'segment' ? 'trecho_sobre_linha'
+    : MAP_REFS.has(r.lineRef) ? 'tracado_livre_linha_do_mapa'            // linha conhecida, desenho com falha
+    : (!r.lineRef || ['nao sei', 'naosei', 'nao sei a linha', 'nao lembro'].includes(semAcento(r.lineRef))) ? 'tracado_livre_linha_nao_sabe'
+    : 'tracado_livre_linha_fora_do_mapa';
   const GI = grupos(records.filter(r => r.coords));
   const geo = {
     type: 'FeatureCollection',
@@ -204,7 +210,7 @@ $('bExport').onclick = () => {
       type: 'Feature',
       properties: {
         id: r.id, authorUid: r.authorUid,
-        tipo: tipo[r.type] || r.type,
+        tipo: tipoDe(r),
         linha: r.lineRef || '',
         sentimento: r.feeling || '',
         sentimento_texto: r.feeling ? (r.feeling === 'outra' ? 'Outra' : FEEL[r.feeling]?.label || r.feeling) : '',
