@@ -28,9 +28,8 @@ export const ATTENTION = [
   { key: "2", label: "2 – Distraída" },
   { key: "3", label: "3 – Nem distraída nem atenta" },
   { key: "4", label: "4 – Atenta" },
-  { key: "5", label: "5 – Muito atenta" },
-  { key: "pnr", label: "Prefiro não responder" }
-];
+  { key: "5", label: "5 – Muito atenta" }
+];   // sem "Prefiro não responder": pergunta obrigatória do trecho
 // Horário do trecho (mesmos períodos da pergunta C3; as chaves são gravadas no banco)
 export const PERIODOS = [
   { key: "madrugada",    label: "Madrugada",       faixa: "4h30 às 6h" },

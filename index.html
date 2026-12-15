@@ -277,7 +277,8 @@
       <p class="q" id="tL4" style="margin-top:12px"></p>
       <div id="attList"></div>
       <label for="segComment" id="tCom" style="margin-top:12px"></label>
-      <textarea id="segComment" rows="3" maxlength="500"></textarea>
+      <textarea id="segComment" rows="3" maxlength="3000" style="overflow-y:auto;resize:none"></textarea>
+      <div id="segCount" class="small" style="text-align:right;color:#888"></div>
       <div class="row" style="margin-top:10px">
         <button id="bBack3" class="sec" type="button">Voltar</button>
         <button id="bSaveSeg" type="button">Salvar trecho</button>
@@ -751,7 +752,7 @@ const TERM_R = 250;             // distância máxima da linha ao terminal
 const SNAP_MAX = 600;            // distância máxima para o toque grudar na parada
 const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
 const LINE_STYLE = { color: '#555', weight: 3, opacity: .55 };
-const CHOSEN_STYLE = { color: '#163f73', weight: 5, opacity: 1 };   // azul-escuro sólido: no celular, com transparência, parecia azul-claro
+const CHOSEN_STYLE = { color: '#1d4e89', weight: 5, opacity: .85 };
 const msg = t => $('msg').textContent = T(t);
 const isPhone = () => window.innerWidth <= 600;
 
@@ -902,13 +903,17 @@ $('lineList').addEventListener('change', e => {
   e.target.checked ? chosen.add(e.target.value) : chosen.delete(e.target.value);
   refreshChosen(e.target.checked ? e.target.value : null);
 });
+// na escolha das linhas, cada linha tem uma cor (a mesma da etiqueta embaixo), para não se confundirem quando se sobrepõem.
+// cores escolhidas para não parecer com as cores dos sentimentos
+const LINE_COLORS = ['#1d4e89', '#00897b', '#6d4c41', '#c2185b', '#5e35b1', '#827717', '#37474f', '#0097a7'];
+const lineColor = r => LINE_COLORS[[...chosen].indexOf(r) % LINE_COLORS.length];
 function refreshChosen(zoomTo) {
   for (const R of Object.values(REFS)) {
     const on = chosen.has(R.ref);
-    R.vis.forEach(v => on ? v.addTo(linesLayer) : linesLayer.removeLayer(v));
+    R.vis.forEach(v => { if (on) { v.setStyle(Object.assign({}, CHOSEN_STYLE, { color: lineColor(R.ref) })); v.addTo(linesLayer); } else linesLayer.removeLayer(v); });
   }
-  if (zoomTo && REFS[zoomTo]) fit(REFS[zoomTo].parts);
-  $('chips').innerHTML = [...chosen].map(r => `<span class="chip" data-ref="${esc(r)}">${esc(r)} ✕</span>`).join('') +
+  if (zoomTo && REFS[zoomTo]) { REFS[zoomTo].vis.forEach(v => v.bringToFront && v.bringToFront()); fit(REFS[zoomTo].parts); }
+  $('chips').innerHTML = [...chosen].map(r => `<span class="chip" data-ref="${esc(r)}" style="background:${lineColor(r)}">${esc(r)} ✕</span>`).join('') +
     others.map((o, i) => `<span class="chip" data-other="${i}">${esc(o)} ✕</span>`).join('');
   renderLineList();
 }
@@ -944,6 +949,9 @@ function startSegment() {
     .concat(others.map(o => `<option value="t:${esc(o)}">${esc(o)} (traçar livremente)</option>`))
     .concat([`<option value="t:">Outra linha / não sei (traçar livremente)</option>`]);
   $('segLine').innerHTML = opts.join('');
+  // começa pela linha indicada por último (a que a pessoa acabou de acrescentar), não pela primeira da lista
+  const ult = [...chosen].pop();
+  if (ult) $('segLine').value = 'm:' + ult;
   step('sL2'); chooseSegLine();
 }
 function chooseSegLine() {
@@ -951,7 +959,7 @@ function chooseSegLine() {
   segFree = v.startsWith('t:'); segRef = v.slice(2);
   showLineStops(segFree ? null : segRef);
   linesLayer.clearLayers();                       // no trecho, só a linha escolhida aparece
-  if (!segFree && REFS[segRef]) REFS[segRef].vis.forEach(v => v.addTo(linesLayer));
+  if (!segFree && REFS[segRef]) REFS[segRef].vis.forEach(v => { v.setStyle(CHOSEN_STYLE); v.addTo(linesLayer); });   // ao marcar o trecho: uma linha só, no azul padrão
   resetTaps();
   if (!segFree && REFS[segRef]) fit(REFS[segRef].parts);
   if (isPhone() && !segFree) setTimeout(() => setMin(true), 400);
@@ -1116,7 +1124,7 @@ function drawDraft() {
 function resetL3(usados) {         // limpa as respostas do painel "Sobre este trecho"
   document.querySelectorAll('input[name=feel], input[name=att], input[name=per]').forEach(x => x.checked = false);
   document.querySelectorAll('#perList label').forEach(l => l.classList.toggle('usado', !!usados && usados.includes(l.dataset.per) && l.dataset.per !== 'pnr'));
-  $('feelOther').value = ''; $('segComment').value = ''; $('msg3').textContent = '';
+  $('feelOther').value = ''; $('segComment').value = ''; $('segCount').textContent = ''; $('msg3').textContent = '';
 }
 $('bL2Next').onclick = () => { lastSeg = null; resetL3(); step('sL3'); };
 $('bBack3').onclick = () => { step('sL2'); hint(); };
@@ -1126,6 +1134,8 @@ $('bL2Back').onclick = () => {   // volta ao L1 para marcar/desmarcar linhas
 };
 
 // ----- L3 e L4: salvar o trecho -----
+// contador de caracteres do comentário (só aparece perto do limite)
+$('segComment').addEventListener('input', () => { const n = $('segComment').value.length; $('segCount').textContent = n > 2500 ? `${n} / 3000` : ''; });
 let lastSeg = null;              // último trecho salvo, para "Mesmo trecho, outro horário"
 $('bSaveSeg').onclick = async () => {
   const fe = document.querySelector('input[name=feel]:checked'), at = document.querySelector('input[name=att]:checked');
