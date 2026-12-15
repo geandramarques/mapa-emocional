@@ -48,7 +48,8 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { firebaseConfig, FEELINGS, ATTENTION, MAP_CENTER, MAP_ZOOM, QUESTIONS , MAPILLARY_TOKEN } from './config.js';
+import { firebaseConfig, FEELINGS, ATTENTION, MAP_CENTER, MAP_ZOOM, QUESTIONS , MAPILLARY_TOKEN, PERIODOS } from './config.js';
+const PER = Object.fromEntries(PERIODOS.map(p => [p.key, p.label + ' (' + p.faixa + ')']));
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -155,6 +156,7 @@ function draw(f) {
   const sent = f.feeling === 'outra' && f.feelingOther ? 'Outra: ' + f.feelingOther : e.label;
   l.bindPopup(`<b>${sent.replace(/</g, '&lt;')}</b>${f.lineRef ? '<br>Linha ' + String(f.lineRef).replace(/</g, '&lt;') : ''}` +
     `${f.attention ? '<br>Atenção: ' + (ATT[f.attention] || f.attention) : ''}` +
+    `${f.periodo ? '<br>Horário: ' + (f.periodo === 'pnr' ? 'Prefiro não responder' : (PER[f.periodo] || f.periodo)) : ''}` +
     `${f.comment ? '<br><i>' + String(f.comment).replace(/</g, '&lt;') + '</i>' : ''}`).addTo(layer);
   // foto da rua no ponto clicado do trecho
   l.on('popupopen', async e => {
@@ -172,8 +174,30 @@ function geometry(r) {
   if (isArr(r.coords)) return { type: 'LineString', coordinates: r.coords.map(c => [c.lng, c.lat]) };
   return { type: 'Point', coordinates: [r.coords.lng, r.coords.lat] };
 }
+// Agrupa os registros do mesmo trecho da mesma participante (respostas em horários diferentes)
+// ordem de insegurança para escolher o "pior sentimento"; raiva e outra ficam fora da ordem
+const RANK = { tranquilidade: 1, conforto: 2, alerta: 3, desconforto: 4, medo: 5 };
+function grupos(recs) {
+  const key = r => [r.authorUid, r.lineRef || '', JSON.stringify(isArr(r.coords) ? r.coords.map(c => [+(+c.lat).toFixed(5), +(+c.lng).toFixed(5)]) : r.coords)].join('|');
+  const G = {};
+  recs.forEach(r => (G[key(r)] = G[key(r)] || []).push(r));
+  const info = {}; let n = 0;
+  for (const g of Object.values(G)) {
+    n++;
+    const tsv = r => (r.ts && r.ts.toMillis ? r.ts.toMillis() : 0);
+    const first = g.reduce((a, b) => tsv(b) < tsv(a) ? b : a);
+    const ranked = g.filter(r => RANK[r.feeling]);
+    // sem sentimento na escala (só raiva/outra), fica o primeiro: assim cada trecho tem sempre 1 registro marcado
+    const worst = ranked.length ? ranked.reduce((a, b) => RANK[b.feeling] > RANK[a.feeling] ? b : a) : first;
+    const varia = new Set(g.map(r => r.feeling + '|' + (r.feelingOther || ''))).size > 1;
+    g.forEach(r => info[r.id] = { trecho_id: 'T' + String(n).padStart(4, '0'), registros_no_trecho: g.length,
+      primeiro_registro: r === first ? 'sim' : 'não', pior_sentimento: r === worst ? 'sim' : 'não', varia_com_horario: varia ? 'sim' : 'não' });
+  }
+  return info;
+}
 $('bExport').onclick = () => {
   const tipo = { segment: 'trecho_sobre_linha', line: 'trecho_livre' };
+  const GI = grupos(records.filter(r => r.coords));
   const geo = {
     type: 'FeatureCollection',
     features: records.filter(r => r.coords).map(r => ({
@@ -186,6 +210,9 @@ $('bExport').onclick = () => {
         sentimento_texto: r.feeling ? (r.feeling === 'outra' ? 'Outra' : FEEL[r.feeling]?.label || r.feeling) : '',
         sentimento_outro: r.feelingOther || '',
         atencao: r.attention === 'pnr' ? 'Prefiro não responder' : (r.attention || ''),
+        horario: r.periodo || '',
+        horario_texto: r.periodo === 'pnr' ? 'Prefiro não responder' : (PER[r.periodo] || ''),
+        ...(GI[r.id] || {}),
         parada_embarque: r.stopFrom || '',
         parada_descida: r.stopTo || '',
         comentario: r.comment || '',

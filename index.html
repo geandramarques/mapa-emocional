@@ -50,6 +50,16 @@
   .gOpts label:has(input:checked){background:#2d6a4f;color:#fff;border-color:#2d6a4f}
   .gOpts input{margin:0}
   .l2btns{display:flex;gap:6px}.l2btns button{flex:1;padding:11px 4px;font-size:15px;min-width:0}.l2btns #bL2Next{flex:1.3}
+  .perList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .perList label{display:flex;align-items:center;gap:6px;border:1px solid #ccd;border-radius:8px;padding:6px 8px;cursor:pointer;font-size:14px;line-height:1.2}
+  .perList label small{display:block;color:#666;font-size:12px}
+  .perList label:has(input:checked){border-color:#2d6a4f;background:#eef6f1}
+  .perList label.usado{opacity:.45}
+  .perList .pnrp{grid-column:1/-1;color:#666}
+  #tmapWrap{position:relative;flex:1;display:flex;min-height:40vh}
+  #tmapWrap #tmap{flex:1}
+  .tbadge{position:absolute;z-index:1000;left:50%;transform:translateX(-50%);bottom:26px;background:#1d4e89;color:#fff;font-size:13px;font-weight:600;padding:5px 12px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
+  .tstep{background:#e8eef7;color:#1d4e89;font-weight:600;padding:2px 9px;border-radius:10px}
   .linkbtn{background:none;color:#1d4e89;font-weight:600;font-size:15px;text-decoration:underline;padding:8px 0 2px;display:block;margin:0 auto}
   .novaPart{margin-top:18px;padding-top:12px;border-top:1px solid #e3e3e3;font-size:14px}
   .novaBox{background:#fff8e6;border:1px solid #f0d58c;border-radius:8px;padding:10px 12px;margin-top:8px}
@@ -115,7 +125,7 @@
   #tcard p{margin:4px 0;font-size:15px}
   #tcard button{flex:1;padding:11px;font-size:15px}
   .trow{display:flex;justify-content:space-between;align-items:center}
-  .tstep{font-size:12px;color:#666}
+  .tstep{font-size:12px}
   .tnote{font-size:11px;color:#888;margin-top:6px!important}
   .mock{border:1px dashed #bbb;border-radius:8px;padding:8px;margin-top:6px;font-size:14px;background:#fafafa}
   .mphotos{display:flex;gap:8px}.mphotos div{flex:1;max-width:130px}.mphotos i{display:flex;align-items:center;justify-content:center;height:52px;border-radius:6px;font-style:normal;font-size:20px;background:linear-gradient(#9cc3e6 0 45%,#c9c2b4 45% 62%,#6b6b70 62%)}.mphotos small{font-size:11px;color:#555}
@@ -203,7 +213,7 @@
 
 <!-- 2c. Tutorial do mapa (exemplo fictício com a T131) -->
 <div id="stepTutorial">
-  <div id="tmap"></div>
+  <div id="tmapWrap"><div id="tmap"></div><div class="tbadge">Tutorial: exemplo de como usar o mapa</div></div>
   <div id="tcard">
     <div class="trow"><span id="tstep" class="tstep"></span><a href="#" id="tSkip" class="link">Pular tutorial</a></div>
     <h2 id="tTitle"></h2>
@@ -258,7 +268,10 @@
 
     <!-- L3 e L4 -->
     <div id="sL3" class="pstep">
-      <p class="q" id="tL3"></p>
+      <p class="q" id="tLh"></p>
+      <p class="h2" id="tLha"></p>
+      <div id="perList" class="perList"></div>
+      <p class="q" id="tL3" style="margin-top:12px"></p>
       <p class="h2" id="tL3a"></p>
       <div id="feelList"></div>
       <p class="q" id="tL4" style="margin-top:12px"></p>
@@ -274,7 +287,9 @@
 
     <!-- Depois de salvar -->
     <div id="sDone" class="pstep">
-      <p class="q">Você pode marcar outro trecho, de qualquer linha, ou concluir.</p>
+      <p class="q">Você também faz este trecho em outro horário?</p>
+      <button id="bSameSeg" class="wide sec">Sim, responder para outro horário</button>
+      <p class="q" style="margin-top:14px">Ou marque outro trecho, de qualquer linha, ou conclua.</p>
       <button id="bAnother" class="wide">Marcar outro trecho</button>
       <button id="bEditLines" class="wide sec">Indicar outras linhas</button>
       <button id="bFim" class="wide">Terminei, concluir participação</button>
@@ -311,7 +326,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
 import { firebaseConfig, FEELINGS, ATTENTION, MAP_TEXTS, MAP_CENTER, MAP_ZOOM, TITULO, RESUMO, RCLE,
-         CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA , MAPILLARY_TOKEN } from './config.js';
+         CONSENT_PERGUNTA, CONSENT_RESPOSTA, QUEST_INTRO, QUESTIONS, VIDEO_URL, EMAIL_PESQUISADORA , MAPILLARY_TOKEN, PERIODOS } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, addDoc, doc, getDoc, setDoc, query, where, getDocs, serverTimestamp }
@@ -664,13 +679,13 @@ const TUT = [
     m: () => (MAPILLARY_TOKEN ? `<div class="mock mphotos"><div><i>📷</i><small>Embarque</small></div><div><i>📷</i><small>Descida</small></div></div>` : '') +
        `<div class="mock"><span class="mbtn sec">Desfazer</span><span class="mbtn sec">Recomeçar</span><span class="mbtn">Continuar</span></div>` },
   { t: 'Conte como você se sente nesse trecho',
-    x: 'Responda o que você sente, se costuma estar distraída ou atenta e, se quiser, escreva um comentário. Depois toque em "Salvar trecho".',
-    m: () => `<div class="mock"><div class="mrow"><input type="radio" checked disabled> Alerta ou atenção</div>
+    x: 'Escolha o horário em que você faz o trecho, o que você sente, se costuma estar distraída ou atenta e, se quiser, escreva um comentário. Depois toque em "Salvar trecho".',
+    m: () => `<div class="mock"><div class="mrow"><input type="radio" checked disabled> Início da noite (18h às 21h)</div><div class="mrow"><input type="radio" checked disabled> Alerta ou atenção</div>
       <div class="mrow"><input type="radio" checked disabled> 4 – Atenta</div>
       <div class="msearch" style="margin-top:4px">Rua com pouca iluminação à noite.</div></div>` },
   { t: 'Marque outros trechos ou termine',
     x: 'Você pode marcar quantos trechos quiser, de qualquer linha. Quando acabar, toque em "Terminei". Se a sua linha não estiver na lista, digite o número dela e desenhe o trecho tocando no mapa.',
-    m: () => `<div class="mock"><span class="mbtn">Marcar outro trecho</span><span class="mbtn sec">Indicar outras linhas</span><span class="mbtn blue">Terminei</span></div>` }
+    m: () => `<div class="mock"><span class="mbtn sec">Sim, outro horário</span><span class="mbtn">Marcar outro trecho</span><span class="mbtn sec">Indicar outras linhas</span><span class="mbtn blue">Terminei</span></div>` }
 ];
 let tmap, tLayer, tStep = 0;
 const ll = c => [c[1], c[0]];
@@ -693,10 +708,10 @@ function hand(c) {
 }
 function drawTut() {
   const d = TUT[tStep];
-  $('tstep').textContent = `Passo ${tStep + 1} de ${TUT.length}`;
+  $('tstep').textContent = `Tutorial · passo ${tStep + 1} de ${TUT.length}`;
   $('tTitle').textContent = T(d.t); $('tText').textContent = T(d.x); $('tMock').innerHTML = d.m();
   $('tBack').style.visibility = tStep ? 'visible' : 'hidden';
-  $('tNext').textContent = tStep === TUT.length - 1 ? 'Começar' : 'Próximo';
+  $('tNext').textContent = tStep === TUT.length - 1 ? 'Ir para o mapa' : 'Próximo';
   tmap.invalidateSize();          // o cartão muda de altura a cada passo; o mapa se ajusta antes de enquadrar
   tLayer.clearLayers();
   const line = TUT_DEMO.linha.map(p => p.map(ll));
@@ -761,6 +776,10 @@ $('tL1').textContent = MAP_TEXTS.L1; $('tL1a').textContent = MAP_TEXTS.L1_ajuda;
 $('tL2').textContent = MAP_TEXTS.L2;
 $('tL3').textContent = MAP_TEXTS.L3; $('tL3a').textContent = MAP_TEXTS.L3_ajuda;
 $('tL4').textContent = MAP_TEXTS.L4;
+$('tLh').innerHTML = esc(MAP_TEXTS.Lh) + ' <span class="req">*</span>'; $('tLha').textContent = MAP_TEXTS.Lh_ajuda;
+const PER = Object.fromEntries(PERIODOS.map(p => [p.key, p]));
+$('perList').innerHTML = PERIODOS.map(p => `<label data-per="${p.key}"><input type="radio" name="per" value="${p.key}"><span>${esc(p.label)}<small>${esc(p.faixa)}</small></span></label>`).join('') +
+  `<label class="pnrp" data-per="pnr"><input type="radio" name="per" value="pnr"><span>Prefiro não responder</span></label>`;
 $('tCom').textContent = MAP_TEXTS.comentario;
 $('feelList').innerHTML = FEELINGS.map(f => `<label class="opt2"><input type="radio" name="feel" value="${f.key}">
   <span class="sw" style="background:${f.color}"></span>${esc(f.label)}
@@ -1094,11 +1113,12 @@ function drawDraft() {
         .bindTooltip((first ? 'Embarque' : 'Descida') + (segFree ? '' : (String(tapStops[first ? 0 : 1] || '').startsWith('terminal:') ? ' (terminal)' : tapStops[first ? 0 : 1] ? ' (parada)' : '')), { permanent: true, direction: 'top' }).addTo(draft);
   });
 }
-$('bL2Next').onclick = () => {
-  document.querySelectorAll('input[name=feel], input[name=att]').forEach(x => x.checked = false);
+function resetL3(usados) {         // limpa as respostas do painel "Sobre este trecho"
+  document.querySelectorAll('input[name=feel], input[name=att], input[name=per]').forEach(x => x.checked = false);
+  document.querySelectorAll('#perList label').forEach(l => l.classList.toggle('usado', !!usados && usados.includes(l.dataset.per) && l.dataset.per !== 'pnr'));
   $('feelOther').value = ''; $('segComment').value = ''; $('msg3').textContent = '';
-  step('sL3');
-};
+}
+$('bL2Next').onclick = () => { lastSeg = null; resetL3(); step('sL3'); };
 $('bBack3').onclick = () => { step('sL2'); hint(); };
 $('bL2Back').onclick = () => {   // volta ao L1 para marcar/desmarcar linhas
   taps = []; tapStops = []; segCoords = null; drawDraft();
@@ -1106,8 +1126,11 @@ $('bL2Back').onclick = () => {   // volta ao L1 para marcar/desmarcar linhas
 };
 
 // ----- L3 e L4: salvar o trecho -----
+let lastSeg = null;              // último trecho salvo, para "Mesmo trecho, outro horário"
 $('bSaveSeg').onclick = async () => {
   const fe = document.querySelector('input[name=feel]:checked'), at = document.querySelector('input[name=att]:checked');
+  const pe = document.querySelector('input[name=per]:checked');
+  if (!pe) { $('msg3').textContent = 'Escolha o horário em que você faz este trecho.'; $('perList').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   const coords = segFree ? taps.map(t => [t.lat, t.lng]) : segCoords;
   const d = {
     type: segFree ? 'line' : 'segment',
@@ -1116,6 +1139,7 @@ $('bSaveSeg').onclick = async () => {
     feeling: fe ? fe.value : '',
     feelingOther: fe && fe.value === 'outra' ? $('feelOther').value.trim() : '',
     attention: at ? at.value : '',
+    periodo: pe.value,
     stopFrom: segFree ? '' : (tapStops[0] || ''),
     stopTo: segFree ? '' : (tapStops[1] || ''),
     comment: $('segComment').value.trim(),
@@ -1125,12 +1149,23 @@ $('bSaveSeg').onclick = async () => {
   $('bSaveSeg').disabled = true; $('msg3').textContent = 'Salvando…';
   try {
     await addDoc(collection(db, 'features'), d);
+    // guarda o trecho para poder repetir em outro horário
+    const prev = lastSeg && lastSeg.repeat ? lastSeg.usados : [];
+    lastSeg = { coords, segRef, segFree, taps: taps.slice(), tapStops: tapStops.slice(), segCoords, usados: [...prev, pe.value] };
     draw(d); taps = []; tapStops = []; segCoords = null; drawDraft();
     step('sDone');
   } catch (err) { console.error(err); $('msg3').textContent = 'Erro ao salvar: ' + err.code + '. Tente de novo.'; }
   $('bSaveSeg').disabled = false;
 };
-$('bAnother').onclick = startSegment;
+$('bAnother').onclick = () => { lastSeg = null; startSegment(); };
+// repete o último trecho salvo, para responder sobre outro horário
+$('bSameSeg').onclick = () => {
+  if (!lastSeg) { startSegment(); return; }
+  lastSeg.repeat = true;
+  segRef = lastSeg.segRef; segFree = lastSeg.segFree; taps = lastSeg.taps.slice(); tapStops = lastSeg.tapStops.slice(); segCoords = lastSeg.segCoords;
+  drawDraft(); resetL3(lastSeg.usados); step('sL3');
+  $('msg3').textContent = 'Mesmo trecho: escolha o outro horário.';
+};
 $('bEditLines').onclick = () => { selStopsLayer.clearLayers(); step('sL1'); refreshChosen(); };
 
 function draw(f) {
@@ -1138,7 +1173,7 @@ function draw(f) {
   const F = FEEL[f.feeling] || { color: '#888', label: 'Sem resposta' };
   const label = f.feeling === 'outra' && f.feelingOther ? 'Outra: ' + f.feelingOther : F.label;
   L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: F.color, weight: 7, opacity: .9, dashArray: f.type === 'line' ? '8 6' : null })
-    .bindPopup(`<b>${esc(label)}</b>${f.lineRef ? '<br>Linha ' + esc(f.lineRef) : ''}${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
+    .bindPopup(`<b>${esc(label)}</b>${f.periodo && PER[f.periodo] ? '<br>' + esc(PER[f.periodo].label + ' (' + PER[f.periodo].faixa + ')') : ''}${f.lineRef ? '<br>Linha ' + esc(f.lineRef) : ''}${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
 }
 
 $('bFim').onclick = () => show('stepFim');

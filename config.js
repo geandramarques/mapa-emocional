@@ -31,11 +31,23 @@ export const ATTENTION = [
   { key: "5", label: "5 – Muito atenta" },
   { key: "pnr", label: "Prefiro não responder" }
 ];
+// Horário do trecho (mesmos períodos da pergunta C3; as chaves são gravadas no banco)
+export const PERIODOS = [
+  { key: "madrugada",    label: "Madrugada",       faixa: "4h30 às 6h" },
+  { key: "inicio_manha", label: "Início da manhã", faixa: "6h às 8h" },
+  { key: "manha",        label: "Manhã",           faixa: "8h às 12h" },
+  { key: "tarde",        label: "Tarde",           faixa: "12h às 18h" },
+  { key: "inicio_noite", label: "Início da noite", faixa: "18h às 21h" },
+  { key: "noite",        label: "Noite",           faixa: "21h à 0h" }
+];
+
 export const MAP_TEXTS = {
   L1: "Indique no mapa a linha de ônibus que você usa.",
   L1_ajuda: "Busque pelo número ou pelo nome e marque na lista. A linha aparece no mapa. Pode indicar mais de uma.",
   L2: "Marque no mapa o trecho da viagem sobre o qual você quer falar, do ponto onde embarca ao ponto onde desce.",
-  L3: "O que você sente neste trecho?",
+  Lh: "Em que horário você faz este trecho?",
+  Lh_ajuda: "Obrigatório. Escolha um, pelo horário em que você embarca. Se você faz este trecho em outro horário, poderá responder de novo depois de salvar.",
+  L3: "O que você sente neste trecho, nesse horário?",
   L3_ajuda: "Escolha a principal.",
   L4: "Neste trecho, você costuma estar mais distraída ou mais atenta?",
   comentario: "Quer contar algo mais sobre este trecho? (opcional)"
