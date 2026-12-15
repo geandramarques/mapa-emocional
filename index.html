@@ -1035,8 +1035,28 @@ function hint() {
          : 'Trecho marcado! Clique em Continuar.');
   $('bL2Next').disabled = !(segFree ? taps.length >= 2 : !!segCoords);
 }
-$('bUndo').onclick = () => { taps.pop(); tapStops.pop(); segCoords = null; if (!segFree && taps.length === 2) buildSub(); drawDraft(); hint(); };
-$('bRestart').onclick = resetTaps;
+// traçado livre automático: o desenho da linha falhou, mas o trecho continua salvo nesta linha
+function enterAutoFree(texto) {
+  segFree = true; autoFree = true; segCoords = null;
+  $('pTitle').textContent = 'Marque o trecho · linha ' + segRef + ' (traçado livre)';
+  drawDraft(); hint(); msg(texto);
+}
+// sai do traçado livre automático e volta ao modo normal da linha
+function exitAutoFree() {
+  segFree = false; autoFree = false;
+  $('pTitle').textContent = 'Marque o trecho · linha ' + segRef;
+}
+$('bUndo').onclick = () => {
+  if (autoFree) {
+    if (taps.length > 2) { taps.splice(taps.length - 2, 1); drawDraft(); hint(); return; }   // tira a última curva
+    exitAutoFree();
+    if (taps.length === 2) { taps = [taps[0]]; tapStops = [tapStops[0]]; segCoords = null; drawDraft(); hint(); }  // volta ao embarque
+    else resetTaps();                                                                        // tira o embarque
+    return;
+  }
+  taps.pop(); tapStops.pop(); segCoords = null; if (!segFree && taps.length === 2) buildSub(); drawDraft(); hint();
+};
+$('bRestart').onclick = () => { if (autoFree) exitAutoFree(); resetTaps(); };
 
 // Ponto mais próximo sobre um traçado (cálculo plano em metros; suficiente na escala da cidade)
 function projectOn(latlng, pt) {
@@ -1108,25 +1128,29 @@ function onTap(latlng, forced) {
   if (segFree) {
     // depois de uma falha da linha, embarque e descida já estão marcados: as curvas entram entre os dois
     if (autoFree && taps.length >= 2) taps.splice(taps.length - 1, 0, latlng); else taps.push(latlng);
-    drawDraft(); if (autoFree) msg('Curva acrescentada. Toque em outras curvas, se quiser, ou em Continuar.'); else hint();
+    drawDraft(); hint();             // hint() também libera o Continuar
+    if (autoFree && taps.length >= 3) msg('Curva acrescentada. Toque em outras curvas, se quiser, ou em Continuar.');
     return;
   }
   if (!REFS[segRef]) return;
   // gruda na parada mais próxima da linha escolhida, se houver uma perto
   const st = forced || nearestStop(segRef, latlng);
   if (st) latlng = st.ll;
-  if (!forced && nearest(latlng, REFS[segRef].parts).d > 150) { msg('Toque mais perto da linha azul.'); return; }
+  const fora = !forced && nearest(latlng, REFS[segRef].parts).d > 150;   // ponto longe do desenho da linha
   if (taps.length >= 2) { taps = []; tapStops = []; segCoords = null; }
   taps.push(latlng); tapStops.push(st ? st.id : '');
+  if (fora) {
+    // o desenho da linha pode estar incompleto aqui: aceita o ponto e segue em traçado livre, na mesma tela
+    enterAutoFree(taps.length === 1
+      ? 'Este ponto fica fora do desenho da linha. Tudo bem: agora toque onde DESCE (e nas curvas, se quiser).'
+      : 'Este ponto fica fora do desenho da linha. Toque nas curvas do caminho, se quiser, e depois em Continuar.');
+    return;
+  }
   if (taps.length === 2) {
     buildSub();
     if (!segCoords) {
-      // o desenho desta linha tem uma falha aqui: passa direto para o traçado livre, na mesma tela,
-      // mantendo o embarque e a descida já tocados (o trecho continua salvo nesta linha)
-      segFree = true; autoFree = true;
-      $('pTitle').textContent = 'Marque o trecho · linha ' + segRef + ' (traçado livre)';
-      drawDraft(); hint();
-      msg('O desenho desta linha tem uma falha aqui. Toque nas curvas do caminho, se quiser, e depois em Continuar.');
+      // o desenho desta linha tem uma falha aqui: passa direto para o traçado livre, mantendo os dois pontos
+      enterAutoFree('O desenho desta linha tem uma falha aqui. Toque nas curvas do caminho, se quiser, e depois em Continuar.');
       return;
     }
   }
