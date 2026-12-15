@@ -115,7 +115,7 @@ export const QUESTIONS = [
   { id: "b3", tipo: "unica", texto: "Você tem alguma dificuldade em distinguir cores que possa influenciar o uso de mapas?",
     opcoes: ["Não", "Sim", "Não sei informar", PNR] },
   { id: "b4", tipo: "unica", texto: "Qual aparelho você está usando para responder?",
-    opcoes: ["Celular", "Computador (desktop ou notebook)", "Tablet"], outro: "Outro, qual?" },
+    opcoes: ["Celular", "Computador (desktop ou notebook)", "Tablet"] },
 
   { tipo: "secao", titulo: "Deslocamento de ônibus e percepção" },
   { id: "c1", tipo: "unica", texto: "Há quanto tempo você usa o transporte coletivo em Uberlândia?",
@@ -192,7 +192,8 @@ export const QUESTIONS = [
   { id: "d2", tipo: "unica", se: { id: "d1", valor: "Sim" },
     texto: "Podemos entrar em contato para convidar você para uma entrevista, depois do acompanhamento de uma viagem de ônibus que você já faria? Uma pesquisadora acompanha você nessa viagem e, depois, conversa com você por 15 a 25 minutos. Você pode recusar ou interromper a qualquer momento.",
     opcoes: ["Sim, posso ser convidada para a entrevista após o acompanhamento da viagem.", "Não, prefiro não participar desta etapa."] },
-  { id: "d4", tipo: "contato", se: { id: "d1", valor: "Sim" },
+  // contato só para quem aceitou ser convidada para a entrevista (Sim na d1 e Sim na d2)
+  { id: "d4", tipo: "contato", se: { id: "d2", valor: "Sim, posso ser convidada para a entrevista após o acompanhamento da viagem." },
     texto: "Qual meio de contato você prefere?",
     ajuda: "Informe um único meio de contato (por exemplo, telefone/WhatsApp ou e-mail). Ele fica guardado separado das suas respostas." },
   { id: "d5", tipo: "unica", texto: "Você gostaria de receber a síntese dos resultados?",
