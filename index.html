@@ -191,20 +191,13 @@
 <!-- 2b. Confirmação -->
 <section id="stepConfirm" class="page">
   <div class="card">
-    <h1>Obrigada por responder!</h1>
+    <h1>Obrigada! Falta só uma etapa.</h1>
     <p>Suas respostas foram enviadas. Agora vamos para o mapa.</p>
     <p id="videoP" style="display:none">Se quiser, assista antes ao <a class="link" id="videoLink" target="_blank" rel="noopener">vídeo tutorial de como usar o mapa</a>, com um exemplo fictício.</p>
     <button class="wide" id="bAbrirMapa">Abrir o mapa</button>
     <p class="help" style="margin-top:12px"><a class="link" href="RCLI_Eixo1_Mulheres_Transporte_Publico.pdf" target="_blank" rel="noopener" download>⬇ Baixar uma cópia do termo de consentimento (PDF)</a></p>
     <p class="help" style="margin-top:12px">Se perder esta página, peça os links pelo e-mail <span id="emailP"></span>.
        Você pode fazer uma pausa ou parar quando quiser.</p>
-    <div class="novaPart">
-      <a href="#" class="link" data-nova="1">Outra pessoa vai responder neste aparelho?</a>
-      <div class="novaBox" id="novaBox1" style="display:none">
-        <p>Isso encerra a participação atual neste aparelho: quem respondeu antes <b>não poderá mais voltar</b> para acrescentar trechos no mapa. As respostas já enviadas continuam guardadas.</p>
-        <div class="row"><button type="button" class="sec" data-cancel="1">Cancelar</button><button type="button" data-ok="1">Começar nova participação</button></div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -287,7 +280,7 @@
       <button id="bFim" class="wide">Terminei, concluir participação</button>
     </div>
 
-    <p class="note hm">Nem todas as linhas estão no mapa. Se a sua não estiver, digite o número dela e trace o trecho livremente.</p>
+    <p class="note">Nem todas as linhas estão no mapa. Se a sua não estiver, digite o número dela e trace o trecho livremente.</p>
   </div>
 </div>
 
@@ -430,8 +423,19 @@ function visible(q) {
   const parent = BY_ID[q.se.id];
   return visible(parent) && radioVal(q.se.id) === q.se.valor;
 }
+// há um contato preenchido? (pergunta de contato visível, preenchida e sem "Prefiro não responder")
+function temContato(id) {
+  const q = BY_ID[id], name = 'q_' + id;
+  return visible(q) && !(F.elements[name + '_pnr'] && F.elements[name + '_pnr'].checked) && !!F.elements[name + '_contato'].value.trim();
+}
 function refresh() {
   for (const q of QUESTIONS) if (q.id) $('f_' + q.id).style.display = visible(q) ? '' : 'none';
+  for (const q of QUESTIONS) if (q.opcaoSeContato) {          // ex.: "Sim, por este contato" só com contato preenchido
+    const x = F.querySelector(`input[name="q_${q.id}"][value="${CSS.escape(q.opcaoSeContato.opcao)}"]`); if (!x) continue;
+    const ok = temContato(q.opcaoSeContato.contato);
+    x.closest('label').style.display = ok ? '' : 'none';
+    if (!ok && x.checked) x.checked = false;
+  }
 }
 F.addEventListener('change', e => {
   const t = e.target;
@@ -451,6 +455,7 @@ F.addEventListener('input', e => {
     if (r) { r.checked = true; if (r.type === 'checkbox') F.querySelectorAll(`input[name="${n}"]`).forEach(x => { if (x.value === PNR) x.checked = false; }); }
   }
   const fs = e.target.closest('fieldset'); if (fs) fs.classList.remove('err');
+  if (e.target.name && e.target.name.endsWith('_contato')) refresh();
 });
 refresh();
 
@@ -594,7 +599,7 @@ $('bEnviar').onclick = async () => {
     try {
       await addDoc(collection(db, 'contatos'), {
         contato: contato.contato, nome: contato.nome,
-        entrevista: Array.isArray(answers.d2) && answers.d2.some(v => v !== PNR),
+        entrevista: typeof answers.d2 === 'string' && answers.d2.startsWith('Sim'),
         sintese: answers.d5 || ''
       });
     } catch (err) { console.error(err); }
@@ -747,6 +752,7 @@ function step(id) {
   document.querySelectorAll('#panel .pstep').forEach(e => e.classList.toggle('on', e.id === id));
   $('pTitle').textContent = TITLES[id];
   setMin(false);
+  $('bMin').style.display = id === 'sL3' ? 'none' : '';   // "Sobre este trecho" não minimiza
   $('panel').scrollTop = 0;
 }
 
