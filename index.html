@@ -1136,16 +1136,9 @@ function onTap(latlng, forced) {
   // gruda na parada mais próxima da linha escolhida, se houver uma perto
   const st = forced || nearestStop(segRef, latlng);
   if (st) latlng = st.ll;
-  const fora = !forced && nearest(latlng, REFS[segRef].parts).d > 150;   // ponto longe do desenho da linha
+  if (!forced && nearest(latlng, REFS[segRef].parts).d > 150) { msg('Toque mais perto da linha azul.'); return; }
   if (taps.length >= 2) { taps = []; tapStops = []; segCoords = null; }
   taps.push(latlng); tapStops.push(st ? st.id : '');
-  if (fora) {
-    // o desenho da linha pode estar incompleto aqui: aceita o ponto e segue em traçado livre, na mesma tela
-    enterAutoFree(taps.length === 1
-      ? 'Este ponto fica fora do desenho da linha. Tudo bem: agora toque onde DESCE (e nas curvas, se quiser).'
-      : 'Este ponto fica fora do desenho da linha. Toque nas curvas do caminho, se quiser, e depois em Continuar.');
-    return;
-  }
   if (taps.length === 2) {
     buildSub();
     if (!segCoords) {
