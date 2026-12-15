@@ -28,7 +28,7 @@
   fieldset{border:0;background:#fff;border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 6px rgba(0,0,0,.1)}
   fieldset.err{box-shadow:0 0 0 2px #c0392b}
   legend{font-weight:600;padding:0;float:left;width:100%;margin-bottom:8px;line-height:1.4}
-  legend + *{clear:left}
+  legend ~ *{clear:left}   /* tudo abaixo do enunciado, mesmo se a primeira opção estiver escondida */
   .req{color:#c0392b}
   .opt{display:flex;gap:8px;align-items:center;padding:6px 0}
   .opt input[type=radio],.opt input[type=checkbox]{width:19px;height:19px;flex:none}
