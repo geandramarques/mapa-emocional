@@ -58,7 +58,6 @@
   .perList .pnrp{grid-column:1/-1;color:#666}
   #tmapWrap{position:relative;flex:1;display:flex;min-height:40vh}
   #tmapWrap #tmap{flex:1}
-  .tbadge{position:absolute;z-index:1000;left:50%;transform:translateX(-50%);bottom:26px;background:#1d4e89;color:#fff;font-size:13px;font-weight:600;padding:5px 12px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
   .tstep{background:#e8eef7;color:#1d4e89;font-weight:600;padding:2px 9px;border-radius:10px}
   .linkbtn{background:none;color:#1d4e89;font-weight:600;font-size:15px;text-decoration:underline;padding:8px 0 2px;display:block;margin:0 auto}
   .novaPart{margin-top:18px;padding-top:12px;border-top:1px solid #e3e3e3;font-size:14px}
@@ -106,6 +105,7 @@
   #chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .chip{background:#1d4e89;color:#fff;border-radius:12px;padding:3px 9px;font-size:12px;cursor:pointer}
   #panel label.opt2{display:flex;gap:8px;align-items:center;padding:4px 0;margin:0;font-weight:400}
+  #panel label.opt2.pnr{color:#666;border-top:1px dashed #ddd;margin-top:4px;padding-top:8px}
   .opt2 input[type=radio]{width:18px;height:18px;flex:none}
   .sw{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
   .msg{font-weight:600;color:#2d6a4f;margin-top:8px;min-height:1.2em}
@@ -213,7 +213,7 @@
 
 <!-- 2c. Tutorial do mapa (exemplo fictício com a T131) -->
 <div id="stepTutorial">
-  <div id="tmapWrap"><div id="tmap"></div><div class="tbadge">Tutorial: exemplo de como usar o mapa</div></div>
+  <div id="tmapWrap"><div id="tmap"></div></div>
   <div id="tcard">
     <div class="trow"><span id="tstep" class="tstep"></span><a href="#" id="tSkip" class="link">Pular tutorial</a></div>
     <h2 id="tTitle"></h2>
@@ -774,17 +774,17 @@ function step(id) {
 // Textos das perguntas (vêm do config.js)
 $('tL1').textContent = MAP_TEXTS.L1; $('tL1a').textContent = MAP_TEXTS.L1_ajuda;
 $('tL2').textContent = MAP_TEXTS.L2;
-$('tL3').textContent = MAP_TEXTS.L3; $('tL3a').textContent = MAP_TEXTS.L3_ajuda;
-$('tL4').textContent = MAP_TEXTS.L4;
+$('tL3').innerHTML = esc(MAP_TEXTS.L3) + ' <span class="req">*</span>'; $('tL3a').textContent = MAP_TEXTS.L3_ajuda;
+$('tL4').innerHTML = esc(MAP_TEXTS.L4) + ' <span class="req">*</span>';
 $('tLh').innerHTML = esc(MAP_TEXTS.Lh) + ' <span class="req">*</span>'; $('tLha').textContent = MAP_TEXTS.Lh_ajuda;
 const PER = Object.fromEntries(PERIODOS.map(p => [p.key, p]));
 $('perList').innerHTML = PERIODOS.map(p => `<label data-per="${p.key}"><input type="radio" name="per" value="${p.key}"><span>${esc(p.label)}<small>${esc(p.faixa)}</small></span></label>`).join('') +
   `<label class="pnrp" data-per="pnr"><input type="radio" name="per" value="pnr"><span>Prefiro não responder</span></label>`;
 $('tCom').textContent = MAP_TEXTS.comentario;
-$('feelList').innerHTML = FEELINGS.map(f => `<label class="opt2"><input type="radio" name="feel" value="${f.key}">
-  <span class="sw" style="background:${f.color}"></span>${esc(f.label)}
+$('feelList').innerHTML = FEELINGS.map(f => `<label class="opt2${f.key === 'pnr' ? ' pnr' : ''}"><input type="radio" name="feel" value="${f.key}">
+  ${f.key === 'pnr' ? '' : `<span class="sw" style="background:${f.color}"></span>`}${esc(f.label)}
   ${f.key === 'outra' ? '<input type="text" id="feelOther" maxlength="200" style="flex:1">' : ''}</label>`).join('');
-$('attList').innerHTML = ATTENTION.map(a => `<label class="opt2"><input type="radio" name="att" value="${a.key}">${esc(a.label)}</label>`).join('');
+$('attList').innerHTML = ATTENTION.map(a => `<label class="opt2${a.key === 'pnr' ? ' pnr' : ''}"><input type="radio" name="att" value="${a.key}">${esc(a.label)}</label>`).join('');
 $('feelOther').addEventListener('input', () => {
   if ($('feelOther').value) document.querySelector('input[name=feel][value=outra]').checked = true;
 });
@@ -1130,7 +1130,10 @@ let lastSeg = null;              // último trecho salvo, para "Mesmo trecho, ou
 $('bSaveSeg').onclick = async () => {
   const fe = document.querySelector('input[name=feel]:checked'), at = document.querySelector('input[name=att]:checked');
   const pe = document.querySelector('input[name=per]:checked');
-  if (!pe) { $('msg3').textContent = 'Escolha o horário em que você faz este trecho.'; $('perList').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  // tudo obrigatório (cada pergunta tem "Prefiro não responder"); só o comentário é opcional
+  const falta = !pe ? ['perList', 'o horário'] : !fe ? ['feelList', 'o que você sente'] :
+    (fe.value === 'outra' && !$('feelOther').value.trim()) ? ['feelList', 'qual é o outro sentimento'] : !at ? ['attList', 'se está distraída ou atenta'] : null;
+  if (falta) { $('msg3').textContent = 'Falta responder ' + falta[1] + '.'; $(falta[0]).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   const coords = segFree ? taps.map(t => [t.lat, t.lng]) : segCoords;
   const d = {
     type: segFree ? 'line' : 'segment',

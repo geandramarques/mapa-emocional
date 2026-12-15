@@ -21,7 +21,7 @@ export const FEELINGS = [
   { key: "medo",          label: "Medo",                   color: "#d62728" },
   { key: "raiva",         label: "Raiva ou indignação",    color: "#8c2d7a" },
   { key: "outra",         label: "Outra, qual?",           color: "#555555" }
-];
+];   // sem "Prefiro não responder" de propósito: o sentimento é o dado central do mapa
 // L4: escala de atenção
 export const ATTENTION = [
   { key: "1", label: "1 – Muito distraída" },
@@ -45,8 +45,8 @@ export const MAP_TEXTS = {
   L1: "Indique no mapa a linha de ônibus que você usa.",
   L1_ajuda: "Busque pelo número ou pelo nome e marque na lista. A linha aparece no mapa. Pode indicar mais de uma.",
   L2: "Marque no mapa o trecho da viagem sobre o qual você quer falar, do ponto onde embarca ao ponto onde desce.",
-  Lh: "Em que horário você faz este trecho?",
-  Lh_ajuda: "Obrigatório. Escolha um, pelo horário em que você embarca. Se você faz este trecho em outro horário, poderá responder de novo depois de salvar.",
+  Lh: "Em que horário você embarca neste trecho?",
+  Lh_ajuda: "Se você faz este trecho em outro horário, poderá responder de novo depois de salvar.",
   L3: "O que você sente neste trecho, nesse horário?",
   L3_ajuda: "Escolha a principal.",
   L4: "Neste trecho, você costuma estar mais distraída ou mais atenta?",
