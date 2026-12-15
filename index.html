@@ -751,7 +751,7 @@ const TERM_R = 250;             // distância máxima da linha ao terminal
 const SNAP_MAX = 600;            // distância máxima para o toque grudar na parada
 const FEEL = Object.fromEntries(FEELINGS.map(f => [f.key, f]));
 const LINE_STYLE = { color: '#555', weight: 3, opacity: .55 };
-const CHOSEN_STYLE = { color: '#1d4e89', weight: 5, opacity: .85 };
+const CHOSEN_STYLE = { color: '#163f73', weight: 5, opacity: 1 };   // azul-escuro sólido: no celular, com transparência, parecia azul-claro
 const msg = t => $('msg').textContent = T(t);
 const isPhone = () => window.innerWidth <= 600;
 
