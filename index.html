@@ -59,6 +59,11 @@
   #tmapWrap{position:relative;flex:1;display:flex;min-height:40vh}
   #tmapWrap #tmap{flex:1}
   .tstep{background:#e8eef7;color:#1d4e89;font-weight:600;padding:2px 9px;border-radius:10px}
+  .doneLinks{text-align:center;margin:10px 0 8px}
+  .nextLines{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+  .nextLines button{display:flex;align-items:center;gap:8px;text-align:left;padding:10px 12px;font-size:15px}
+  .nextLines button small{font-weight:400;opacity:.85;margin-left:auto}
+  .nextLines button.feita{background:#e9eef3;color:#1d4e89}
   .linkbtn{background:none;color:#1d4e89;font-weight:600;font-size:15px;text-decoration:underline;padding:8px 0 2px;display:block;margin:0 auto}
   .novaPart{margin-top:18px;padding-top:12px;border-top:1px solid #e3e3e3;font-size:14px}
   .novaBox{background:#fff8e6;border:1px solid #f0d58c;border-radius:8px;padding:10px 12px;margin-top:8px}
@@ -244,7 +249,7 @@
       <input id="lineSearch" class="hm" type="search" placeholder="Buscar linha (ex.: A105 ou Santa Mônica)">
       <div id="lineList" class="list hm"></div>
       <div class="hm">
-        <label for="lineOther">Não encontrou? Digite o número ou o nome da linha:</label>
+        <label for="lineOther">Não encontrou ou não sabe o número? Digite o número, o nome da linha ou "não sei":</label>
         <div class="row"><input id="lineOther" type="text" maxlength="40"><button id="bAddOther" class="sec small" type="button">Adicionar</button></div>
       </div>
       <div id="chips"></div>
@@ -290,9 +295,9 @@
     <div id="sDone" class="pstep">
       <p class="q">Você também faz este trecho em outro horário?</p>
       <button id="bSameSeg" class="wide sec">Sim, responder para outro horário</button>
-      <p class="q" style="margin-top:14px">Ou marque outro trecho, de qualquer linha, ou conclua.</p>
-      <button id="bAnother" class="wide">Marcar outro trecho</button>
-      <button id="bEditLines" class="wide sec">Indicar outras linhas</button>
+      <div id="nextBox"><p class="q" style="margin-top:14px">Vamos para a próxima linha?</p>
+      <div id="nextLines" class="nextLines"></div></div>
+      <p class="small doneLinks"><a href="#" id="bAnother" class="link">Outro trecho nesta linha</a> · <a href="#" id="bEditLines" class="link">Indicar outras linhas</a></p>
       <button id="bFim" class="wide">Terminei, concluir participação</button>
     </div>
 
@@ -766,7 +771,7 @@ $('bMin').onclick = () => setMin(!$('panel').classList.contains('min'));
 const TITLES = { sL1: 'Suas linhas de ônibus', sL2: 'Marque o trecho', sL3: 'Sobre este trecho', sDone: 'Trecho salvo' };
 function step(id) {
   document.querySelectorAll('#panel .pstep').forEach(e => e.classList.toggle('on', e.id === id));
-  $('pTitle').textContent = TITLES[id];
+  $('pTitle').textContent = id === 'sL2' && segRef !== null ? 'Marque o trecho · ' + (segRef ? 'linha ' + segRef : 'outra linha') : TITLES[id];
   setMin(false);
   $('bMin').style.display = id === 'sL3' ? 'none' : '';   // "Sobre este trecho" não minimiza
   $('panel').scrollTop = 0;
@@ -884,7 +889,7 @@ async function loadMine() {
     }
     const s = await getDocs(query(collection(db, 'features'), where('authorUid', '==', uid)));
     let n = 0; s.forEach(d => { draw(d.data()); n++; });
-    if (n) step('sDone');
+    if (n) { renderNextLines(); step('sDone'); }
   } catch (err) { console.error(err); }
 }
 
@@ -944,19 +949,23 @@ $('bL1Next').onclick = async () => {
 };
 
 // ----- L2: trecho -----
-function startSegment() {
+function startSegment(pref) {
   const opts = [...chosen].map(r => `<option value="m:${esc(r)}">${esc(REFS[r].label)}</option>`)
-    .concat(others.map(o => `<option value="t:${esc(o)}">${esc(o)} (traçar livremente)</option>`))
-    .concat([`<option value="t:">Outra linha / não sei (traçar livremente)</option>`]);
+    .concat(others.map(o => `<option value="t:${esc(o)}">${esc(o)} (traçar livremente)</option>`));
+  // "Outra linha / não sei" fica só na tela de indicar linhas; aqui aparece apenas se nenhuma linha foi indicada
+  if (!opts.length) opts.push(`<option value="t:">Outra linha / não sei (traçar livremente)</option>`);
   $('segLine').innerHTML = opts.join('');
   // começa pela linha indicada por último (a que a pessoa acabou de acrescentar), não pela primeira da lista
-  const ult = [...chosen].pop();
-  if (ult) $('segLine').value = 'm:' + ult;
+  // linha inicial: a pedida; senão a primeira ainda sem trecho; senão a última indicada
+  const todas = [...chosen].map(r => 'm:' + r).concat(others.map(o => 't:' + o));
+  const ini = pref || todas.find(k => !doneLines.has(k)) || todas[todas.length - 1];
+  if (ini && [...$('segLine').options].some(o => o.value === ini)) $('segLine').value = ini;
   step('sL2'); chooseSegLine();
 }
 function chooseSegLine() {
   const v = $('segLine').value;
   segFree = v.startsWith('t:'); segRef = v.slice(2);
+  $('pTitle').textContent = 'Marque o trecho · ' + (segRef ? 'linha ' + segRef : 'outra linha');   // visível mesmo com o painel minimizado
   showLineStops(segFree ? null : segRef);
   linesLayer.clearLayers();                       // no trecho, só a linha escolhida aparece
   if (!segFree && REFS[segRef]) REFS[segRef].vis.forEach(v => { v.setStyle(CHOSEN_STYLE); v.addTo(linesLayer); });   // ao marcar o trecho: uma linha só, no azul padrão
@@ -1165,12 +1174,29 @@ $('bSaveSeg').onclick = async () => {
     // guarda o trecho para poder repetir em outro horário
     const prev = lastSeg && lastSeg.repeat ? lastSeg.usados : [];
     lastSeg = { coords, segRef, segFree, taps: taps.slice(), tapStops: tapStops.slice(), segCoords, usados: [...prev, pe.value] };
-    draw(d); taps = []; tapStops = []; segCoords = null; drawDraft();
+    draw(d); renderNextLines(); taps = []; tapStops = []; segCoords = null; drawDraft();
     step('sDone');
   } catch (err) { console.error(err); $('msg3').textContent = 'Erro ao salvar: ' + err.code + '. Tente de novo.'; }
   $('bSaveSeg').disabled = false;
 };
-$('bAnother').onclick = () => { lastSeg = null; startSegment(); };
+$('bAnother').onclick = e => { e.preventDefault(); lastSeg = null; startSegment((segFree ? 't:' : 'm:') + segRef); };
+function renderNextLines() {       // depois de salvar: botões com as linhas indicadas, as que faltam primeiro
+  const atual = segRef === null ? '' : (segFree ? 't:' : 'm:') + segRef;
+  $('bAnother').style.display = segRef === null ? 'none' : '';
+  const todas = [...chosen].map(r => ['m:' + r, r]).concat(others.map(o => ['t:' + o, o]))
+    .filter(([k]) => k !== atual && !doneLines.has(k));     // só as linhas que ainda faltam
+  $('nextBox').style.display = todas.length ? '' : 'none';
+  let prox = true;                 // a primeira que falta vira o botão principal "Próxima linha"
+  $('nextLines').innerHTML = todas.map(([k, nome]) => {
+    const feita = doneLines.has(k), rot = (k.startsWith('m:') ? 'Linha ' : '') + esc(nome);
+    const b = feita ? `<button type="button" data-seg="${esc(k)}" class="feita sec">${rot}<small>✓ já marcada</small></button>`
+      : prox ? `<button type="button" data-seg="${esc(k)}">Próxima: ${rot} ▶</button>`
+      : `<button type="button" data-seg="${esc(k)}" class="sec">${rot}<small>falta marcar</small></button>`;
+    if (!feita) prox = false;
+    return b;
+  }).join('');
+}
+$('nextLines').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lastSeg = null; startSegment(b.dataset.seg); });
 // repete o último trecho salvo, para responder sobre outro horário
 $('bSameSeg').onclick = () => {
   if (!lastSeg) { startSegment(); return; }
@@ -1179,10 +1205,13 @@ $('bSameSeg').onclick = () => {
   drawDraft(); resetL3(lastSeg.usados); step('sL3');
   $('msg3').textContent = 'Mesmo trecho: escolha o outro horário.';
 };
-$('bEditLines').onclick = () => { selStopsLayer.clearLayers(); step('sL1'); refreshChosen(); };
+$('bEditLines').onclick = e => { e.preventDefault(); selStopsLayer.clearLayers(); step('sL1'); refreshChosen(); };
 
+const doneLines = new Set();     // linhas em que a participante já salvou trecho
+const segKey = f => (f.type === 'line' ? 't:' : 'm:') + (f.lineRef || '');
 function draw(f) {
   if (!f.coords || !f.coords.length) return;
+  doneLines.add(segKey(f));
   const F = FEEL[f.feeling] || { color: '#888', label: 'Sem resposta' };
   const label = f.feeling === 'outra' && f.feelingOther ? 'Outra: ' + f.feelingOther : F.label;
   L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: F.color, weight: 7, opacity: .9, dashArray: f.type === 'line' ? '8 6' : null })
