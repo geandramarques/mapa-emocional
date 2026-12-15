@@ -59,6 +59,9 @@
   #tmapWrap{position:relative;flex:1;display:flex;min-height:40vh}
   #tmapWrap #tmap{flex:1}
   .tstep{background:#e8eef7;color:#1d4e89;font-weight:600;padding:2px 9px;border-radius:10px}
+  /* o botão principal fica sempre visível no rodapé do painel, sem precisar rolar */
+  #panel .stickyBtn{position:sticky;bottom:-14px;background:#fff;padding:8px 0 10px;margin-bottom:-6px;z-index:2;box-shadow:0 -6px 8px -6px rgba(0,0,0,.18)}
+  @media (max-width:600px){#panel .stickyBtn{bottom:-10px}}
   .doneLinks{text-align:center;margin:10px 0 8px}
   .nextLines{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
   .nextLines button{display:flex;align-items:center;gap:8px;text-align:left;padding:10px 12px;font-size:15px}
@@ -253,7 +256,7 @@
         <div class="row"><input id="lineOther" type="text" maxlength="40"><button id="bAddOther" class="sec small" type="button">Adicionar</button></div>
       </div>
       <div id="chips"></div>
-      <button id="bL1Next" class="wide">Continuar</button>
+      <div class="stickyBtn"><button id="bL1Next" class="wide">Continuar</button></div>
     </div>
 
     <!-- L2 -->
@@ -284,7 +287,7 @@
       <label for="segComment" id="tCom" style="margin-top:12px"></label>
       <textarea id="segComment" rows="3" maxlength="3000" style="overflow-y:auto;resize:none"></textarea>
       <div id="segCount" class="small" style="text-align:right;color:#888"></div>
-      <div class="row" style="margin-top:10px">
+      <div class="row stickyBtn" style="margin-top:10px">
         <button id="bBack3" class="sec" type="button">Voltar</button>
         <button id="bSaveSeg" type="button">Salvar trecho</button>
       </div>
@@ -773,7 +776,8 @@ function step(id) {
   document.querySelectorAll('#panel .pstep').forEach(e => e.classList.toggle('on', e.id === id));
   $('pTitle').textContent = id === 'sL2' && segRef !== null ? 'Marque o trecho · ' + (segRef ? 'linha ' + segRef : 'outra linha') : TITLES[id];
   setMin(false);
-  $('bMin').style.display = id === 'sL3' ? 'none' : '';   // "Sobre este trecho" não minimiza
+  $('bMin').style.display = id === 'sL3' ? 'none' : '';
+  showSaved(id === 'sL2' || id === 'sL3' ? curKey() : null);   // "Sobre este trecho" não minimiza
   $('panel').scrollTop = 0;
 }
 
@@ -966,6 +970,7 @@ function chooseSegLine() {
   const v = $('segLine').value;
   segFree = v.startsWith('t:'); segRef = v.slice(2);
   $('pTitle').textContent = 'Marque o trecho · ' + (segRef ? 'linha ' + segRef : 'outra linha');   // visível mesmo com o painel minimizado
+  showSaved(curKey());
   showLineStops(segFree ? null : segRef);
   linesLayer.clearLayers();                       // no trecho, só a linha escolhida aparece
   if (!segFree && REFS[segRef]) REFS[segRef].vis.forEach(v => { v.setStyle(CHOSEN_STYLE); v.addTo(linesLayer); });   // ao marcar o trecho: uma linha só, no azul padrão
@@ -1208,14 +1213,22 @@ $('bSameSeg').onclick = () => {
 $('bEditLines').onclick = e => { e.preventDefault(); selStopsLayer.clearLayers(); step('sL1'); refreshChosen(); };
 
 const doneLines = new Set();     // linhas em que a participante já salvou trecho
+var savedPolys = [];             // trechos já salvos desenhados no mapa (var: pode ser usado antes desta linha)
+// ao marcar um trecho, mostra só os trechos já salvos da linha atual (os das outras linhas confundem)
+function showSaved(key) {
+  if (!savedPolys || !saved) return;
+  savedPolys.forEach(({ key: k, pl }) => { if (!key || k === key) pl.addTo(saved); else saved.removeLayer(pl); });
+}
+function curKey() { return segRef === null ? null : (segFree ? 't:' : 'm:') + segRef; }
 const segKey = f => (f.type === 'line' ? 't:' : 'm:') + (f.lineRef || '');
 function draw(f) {
   if (!f.coords || !f.coords.length) return;
   doneLines.add(segKey(f));
   const F = FEEL[f.feeling] || { color: '#888', label: 'Sem resposta' };
   const label = f.feeling === 'outra' && f.feelingOther ? 'Outra: ' + f.feelingOther : F.label;
-  L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: F.color, weight: 7, opacity: .9, dashArray: f.type === 'line' ? '8 6' : null })
-    .bindPopup(`<b>${esc(label)}</b>${f.periodo && PER[f.periodo] ? '<br>' + esc(PER[f.periodo].label + ' (' + PER[f.periodo].faixa + ')') : ''}${f.lineRef ? '<br>Linha ' + esc(f.lineRef) : ''}${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
+  const pl = L.polyline(f.coords.map(c => [c.lat, c.lng]), { color: F.color, weight: 7, opacity: .9, dashArray: f.type === 'line' ? '8 6' : null });
+  savedPolys.push({ key: segKey(f), pl });
+  pl.bindPopup(`<b>${esc(label)}</b>${f.periodo && PER[f.periodo] ? '<br>' + esc(PER[f.periodo].label + ' (' + PER[f.periodo].faixa + ')') : ''}${f.lineRef ? '<br>Linha ' + esc(f.lineRef) : ''}${f.comment ? '<br>' + esc(f.comment) : ''}`).addTo(saved);
 }
 
 $('bFim').onclick = () => show('stepFim');
